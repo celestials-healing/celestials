@@ -1,59 +1,159 @@
 "use client";
 
-import { useState } from "react";
-import { Product } from "../../types/product";
 import Link from "next/link";
+import { Archive, ArchiveRestore, Pencil, Trash2 } from "lucide-react";
+import { Product } from "../../types/product";
+import { getProductDisplayPrice } from "@/lib/pricing";
 
 type Props = {
   product: Product;
-  onRemove?: (productId: string) => void;
+  busy?: boolean;
+  onEdit: (product: Product) => void;
+  onArchive?: (product: Product) => void;
+  onRestore?: (product: Product) => void;
+  onDelete?: (product: Product) => void;
 };
 
-const ProductCard2 = ({ product, onRemove }: Props) => {
-  const [removing, setRemoving] = useState(false);
-
-  const handleRemoveClick = async () => {
-    const confirmed = window.confirm(`Are you sure you want to remove "${product.name}"?`);
-    if (!confirmed) return;
-
-    setRemoving(true);
-    try {
-      await onRemove?.(product._id);
-    } catch (err) {
-      console.error("Failed to remove product:", err);
-    } finally {
-      setRemoving(false);
-    }
-  };
+const ProductCard = ({
+  product,
+  busy = false,
+  onEdit,
+  onArchive,
+  onRestore,
+  onDelete,
+}: Props) => {
+  const isArchived = product.isArchived === true;
+  const displayPricing = getProductDisplayPrice(product);
+  const thumbnailUrl = product.imageUrls?.[0];
 
   return (
-    <div className="border rounded-2xl shadow-md p-4 hover:shadow-xl transition flex flex-col justify-between">
-      <Link href={`/products/${product._id}`}>
-        <img
-          src={product.imageUrls[0]}
-          alt={product.name || "Product image"}
-          className="w-full h-48 object-cover rounded-xl mb-4"
-        />
-      </Link>
+    <div
+      className={`flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-md transition hover:shadow-xl ${
+        isArchived ? "border-amber-300 bg-amber-50/40" : "border-[#4A1A11]/15"
+      }`}
+    >
+      <div>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              isArchived
+                ? "border border-amber-300 bg-amber-100 text-amber-800"
+                : "border border-emerald-300 bg-emerald-100 text-emerald-800"
+            }`}
+          >
+            {isArchived ? "Archived" : "Published"}
+          </span>
 
-      <h2 className="text-lg font-semibold text-[#4A1A11]">{product.name}</h2>
-      <p className="text-[#4A1A11] mb-2 font-medium">₹{product.priceDrop || 0}</p>
+          {displayPricing.isOnSale && (
+            <span className="rounded-full bg-[#4A1A11] px-2 py-0.5 text-[11px] font-semibold text-white">
+              On Sale
+            </span>
+          )}
+        </div>
 
-      <div className="flex gap-2 mt-auto">
+        {thumbnailUrl ? (
+          isArchived ? (
+            <img
+              src={thumbnailUrl}
+              alt={product.name || "Product image"}
+              className="mb-4 h-48 w-full rounded-xl object-cover"
+            />
+          ) : (
+            <Link href={`/products/${product._id}`}>
+              <img
+                src={thumbnailUrl}
+                alt={product.name || "Product image"}
+                className="mb-4 h-48 w-full rounded-xl object-cover"
+              />
+            </Link>
+          )
+        ) : (
+          <div className="mb-4 flex h-48 w-full items-center justify-center rounded-xl bg-[#f6cf92]/35 text-sm font-medium text-[#4A1A11]">
+            No Image
+          </div>
+        )}
+
+        <h2 className="text-lg font-semibold text-[#4A1A11]">
+          {isArchived ? (
+            product.name
+          ) : (
+            <Link href={`/products/${product._id}`} className="hover:underline">
+              {product.name}
+            </Link>
+          )}
+        </h2>
+
+        {product.fields && product.fields.length > 0 && (
+          <p className="mt-0.5 text-xs text-[#4D5557]">{product.fields.join(", ")}</p>
+        )}
+
+        <div className="mt-1 mb-3 flex items-center gap-2 font-medium">
+          {displayPricing.isOnSale && displayPricing.originalPrice !== null && (
+            <span className="text-sm text-gray-500 line-through">
+              ₹{displayPricing.originalPrice}
+            </span>
+          )}
+          <span className="text-[#4A1A11]">
+            {displayPricing.sellingPrice !== null
+              ? `₹${displayPricing.sellingPrice}`
+              : "Price unavailable"}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-auto flex items-center justify-end gap-2 pt-2">
         <button
-          onClick={handleRemoveClick}
-          disabled={removing}
-          className={`flex-1 px-4 py-2 rounded-lg text-sm transition ${
-            removing
-              ? "bg-gray-400 cursor-not-allowed"
-              : "bg-red-500 hover:bg-red-600 text-white"
-          }`}
+          type="button"
+          onClick={() => onEdit(product)}
+          disabled={busy}
+          title="Edit"
+          aria-label={`Edit ${product.name}`}
+          className="inline-flex items-center justify-center rounded-full p-1.5 text-[#4A1A11] transition hover:bg-[#4A1A11]/10 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {removing ? "Removing..." : "Remove"}
+          <Pencil className="h-5 w-5" aria-hidden="true" />
         </button>
+
+        {!isArchived && onArchive && (
+          <button
+            type="button"
+            onClick={() => onArchive(product)}
+            disabled={busy}
+            title="Archive"
+            aria-label={`Archive ${product.name}`}
+            className="inline-flex items-center justify-center rounded-full p-1.5 text-amber-700 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Archive className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
+
+        {isArchived && onRestore && (
+          <button
+            type="button"
+            onClick={() => onRestore(product)}
+            disabled={busy}
+            title="Restore"
+            aria-label={`Restore ${product.name}`}
+            className="inline-flex items-center justify-center rounded-full p-1.5 text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ArchiveRestore className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
+
+        {onDelete && (
+          <button
+            type="button"
+            onClick={() => onDelete(product)}
+            disabled={busy}
+            title="Delete"
+            aria-label={`Delete ${product.name}`}
+            className="inline-flex items-center justify-center rounded-full p-1.5 text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Trash2 className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   );
 };
 
-export default ProductCard2;
+export default ProductCard;

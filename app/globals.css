@@ -23,8 +23,34 @@ body {
   color: var(--foreground);
 
 }
+
 body {
   padding-top: 90px;
+}
+
+body:not(:has([data-admin-shell="true"])) {
+  background-color: #f6cf92;
+}
+
+body:has([data-admin-shell="true"]) {
+  padding-top: 64px;
+  background-color: #fdf5e9;
+}
+
+body:has([data-admin-shell="true"]) footer {
+  background-color: #fdf5e9;
+  border-color: rgba(74, 26, 17, 0.15);
+  border-left-width: 0;
+  border-right-width: 0;
+  border-bottom-width: 0;
+  color: #494949;
+}
+
+@media (min-width: 1024px) {
+  body:has([data-admin-shell="true"]) footer {
+    margin-left: 15rem;
+    width: auto;
+  }
 }
 
 /* Petrona font declarations */
@@ -73,17 +99,16 @@ body {
   position: relative;
   z-index: 0;
   border-radius: 9999px;
-  padding: 1.25rem; /* Adjust this for border thickness */
-  background: conic-gradient(
-    from var(--gradient-angle),
-    #f6a192,
-    #f6b092,
-    #f6c492,
-    #f6cf92,
-    #f6c492,
-    #f6b092,
-    #f6a192
-  );
+  padding: 1.25rem;
+  /* Adjust this for border thickness */
+  background: conic-gradient(from var(--gradient-angle),
+      #f6a192,
+      #f6b092,
+      #f6c492,
+      #f6cf92,
+      #f6c492,
+      #f6b092,
+      #f6a192);
   animation: spin-border 2s linear infinite;
 }
 
@@ -95,6 +120,7 @@ body {
   0% {
     --gradient-angle: 0deg;
   }
+
   100% {
     --gradient-angle: 360deg;
   }
@@ -105,7 +131,7 @@ body {
 @font-face {
   font-family: 'Abbasy Calligraphy Typeface';
   src: url('/fonts/AbbasyCalligraphyTypeface.woff2') format('woff2'),
-       url('/fonts/AbbasyCalligraphyTypeface.woff') format('woff');
+    url('/fonts/AbbasyCalligraphyTypeface.woff') format('woff');
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -114,7 +140,7 @@ body {
 @font-face {
   font-family: 'Bolina';
   src: url('/fonts/Bolina.woff2') format('woff2'),
-       url('/fonts/Bolina.woff') format('woff');
+    url('/fonts/Bolina.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -123,7 +149,7 @@ body {
 @font-face {
   font-family: 'LT Perfume';
   src: url('/fonts/LTPerfume-Regular.woff2') format('woff2'),
-       url('/fonts/LTPerfume-Regular.woff') format('woff');
+    url('/fonts/LTPerfume-Regular.woff') format('woff');
   font-weight: normal;
   font-style: italic;
   font-display: swap;
@@ -132,7 +158,7 @@ body {
 @font-face {
   font-family: 'Love Script';
   src: url('/fonts/Lovescript.woff2') format('woff2'),
-       url('/fonts/Lovescript.woff') format('woff');
+    url('/fonts/Lovescript.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -141,7 +167,7 @@ body {
 @font-face {
   font-family: 'a Antara Distance';
   src: url('/fonts/aAntaraDistance.woff2') format('woff2'),
-       url('/fonts/aAntaraDistance.woff') format('woff');
+    url('/fonts/aAntaraDistance.woff') format('woff');
   font-weight: normal;
   font-style: italic;
   font-display: swap;
@@ -150,7 +176,7 @@ body {
 @font-face {
   font-family: 'Champignon Alt Swash';
   src: url('/fonts/ChampignonAltSwash.woff2') format('woff2'),
-       url('/fonts/ChampignonAltSwash.woff') format('woff');
+    url('/fonts/ChampignonAltSwash.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -159,7 +185,7 @@ body {
 @font-face {
   font-family: 'Master Of Break';
   src: url('/fonts/MasterOfBreak.woff2') format('woff2'),
-       url('/fonts/MasterOfBreak.woff') format('woff');
+    url('/fonts/MasterOfBreak.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -168,7 +194,7 @@ body {
 @font-face {
   font-family: 'Selima';
   src: url('/fonts/Selima.woff2') format('woff2'),
-       url('/fonts/Selima.woff') format('woff');
+    url('/fonts/Selima.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -177,7 +203,7 @@ body {
 @font-face {
   font-family: 'MagicSound';
   src: url('/fonts/MagicSound.woff2') format('woff2'),
-       url('/fonts/MagicSound.woff') format('woff');
+    url('/fonts/MagicSound.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -186,16 +212,86 @@ body {
 @font-face {
   font-family: 'Playfair Display';
   src: url('/fonts/PlayfairDisplay-Italic.woff2') format('woff2'),
-       url('/fonts/PlayfairDisplay-Italic.woff') format('woff');
+    url('/fonts/PlayfairDisplay-Italic.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
+
 @font-face {
   font-family: 'Source Code Pro';
   src: url('/fonts/SourceCodePro-ExtraLightItalic.woff2') format('woff2'),
-       url('/fonts/SourceCodePro-ExtraLightItalic.woff') format('woff');
+    url('/fonts/SourceCodePro-ExtraLightItalic.woff') format('woff');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
+}
+
+@keyframes celestialFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes celestialFadeLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes celestialFadeRight {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes celestialGentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-celestial-fade-up {
+  animation: celestialFadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-celestial-fade-left {
+  animation: celestialFadeLeft 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-celestial-fade-right {
+  animation: celestialFadeRight 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-celestial-float {
+  animation: celestialGentleFloat 5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-celestial-fade-up,
+  .animate-celestial-fade-left,
+  .animate-celestial-fade-right,
+  .animate-celestial-float {
+    animation: none !important;
+    transform: none !important;
+  }
 }

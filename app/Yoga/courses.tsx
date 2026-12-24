@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { Star, Clock, Award, Heart, Zap, Sun, Sparkles, Waves, Leaf, Users, Sunrise } from 'lucide-react';
 import { useRouter } from "next/navigation";
+import WaveBackdrop from '../components/WaveBackdrop';
+import Reveal from '../components/Reveal';
 
 
 interface Service {
@@ -24,7 +26,7 @@ interface ServiceCategories {
 }
 
 export default function YogaServicesShowcase() {
-      const router = useRouter();
+  const router = useRouter();
 
   const [activeCategory, setActiveCategory] = useState<string>('core');
 
@@ -411,174 +413,187 @@ export default function YogaServicesShowcase() {
     }
   };
 
-  const CategoryButton = ({ categoryKey, category, isActive }: { 
-    categoryKey: string; 
-    category: Category; 
-    isActive: boolean; 
+  const CategoryButton = ({ categoryKey, category, isActive }: {
+    categoryKey: string;
+    category: Category;
+    isActive: boolean;
   }) => (
     <button
       onClick={() => setActiveCategory(categoryKey)}
-      className={`flex items-center gap-3 px-6 py-4 rounded-full font-semibold transition-all duration-300 ${
-        isActive
-          ? 'bg-[#4D5557] text-white shadow-lg scale-105'
-          : 'bg-white/70 text-[#4D5557] hover:bg-white/90 hover:scale-102'
-      }`}
+      className={`flex items-center gap-2.5 px-5 py-3 rounded-full text-sm sm:text-base font-semibold transition-all duration-300 cursor-pointer ${isActive
+        ? 'bg-gradient-to-r from-[#541b0c] to-[#3d1308] text-white shadow-[0_8px_20px_-6px_rgba(74,26,17,0.4)]'
+        : 'bg-[#fdf5e9]/90 text-[#4a1a11] border border-[#4a1a11]/15 hover:bg-[#fdf5e9] shadow-xs'
+        }`}
     >
       {category.icon}
-      <span className="hidden sm:inline">{category.title}</span>
+      <span>{category.title}</span>
     </button>
   );
 
   const ServiceCard = ({ service, index }: { service: Service; index: number }) => (
     <div
-      className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-500 hover:-translate-y-2 service-card"
+      className="flex flex-col justify-between bg-[#fdf5e9]/95 backdrop-blur-sm rounded-2xl p-6 border border-[#4a1a11]/12 shadow-[0_12px_28px_-10px_rgba(74,26,17,0.14)] hover:shadow-[0_18px_36px_-10px_rgba(74,26,17,0.24)] transition-all duration-500 hover:-translate-y-1.5 service-card"
       style={{ animationDelay: `${index * 0.1}s` }}
     >
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex-1">
-          <h3 className="text-xl font-bold text-[#4D5557] mb-2" style={{ fontFamily: 'Playfair Display' }}>
-            {service.name}
-          </h3>
-          <p className="text-[#4A1A11] text-sm mb-3">{service.description}</p>
-        </div>
-        <div className="text-right ml-4">
-          <div className="text-2xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
-            {service.displayPrice}
+      <div>
+        <div className="flex justify-between items-start mb-4">
+          <div className="flex-1">
+            <h3 className="text-xl font-bold text-[#4a1a11] mb-2" style={{ fontFamily: 'Playfair Display' }}>
+              {service.name}
+            </h3>
+            <p className="text-[#4a1a11]/85 text-sm leading-relaxed mb-3">{service.description}</p>
           </div>
-          <div className="text-sm text-[#4A1A11]">{service.duration}</div>
+          <div className="text-right ml-4 shrink-0">
+            <div className="text-xl font-bold text-[#541b0c]" style={{ fontFamily: 'Playfair Display' }}>
+              {service.displayPrice}
+            </div>
+            <div className="text-xs text-[#4a1a11]/75">{service.duration}</div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 mb-4">
+          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#f6cf92]/45 text-[#4a1a11] rounded-full text-xs font-medium">
+            <Star className="w-3 h-3 text-[#541b0c]" />
+            {service.level}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[#4a1a11]/80 text-xs">
+            <Clock className="w-3 h-3" />
+            {service.duration}
+          </span>
+        </div>
+
+        <div className="space-y-2 mb-6">
+          {service.features.map((feature, idx) => (
+            <div key={idx} className="flex items-center gap-2 text-sm text-[#4a1a11]/90">
+              <div className="w-1.5 h-1.5 bg-[#cf985c] rounded-full shrink-0"></div>
+              {feature}
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="flex items-center gap-4 mb-4">
-        <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#f6cf92]/30 text-[#4D5557] rounded-full text-xs font-medium">
-          <Star className="w-3 h-3" />
-          {service.level}
-        </span>
-        <span className="inline-flex items-center gap-1 text-[#4A1A11] text-xs">
-          <Clock className="w-3 h-3" />
-          {service.duration}
-        </span>
-      </div>
-
-      <div className="space-y-2 mb-4">
-        {service.features.map((feature, idx) => (
-          <div key={idx} className="flex items-center gap-2 text-sm text-[#4A1A11]">
-            <div className="w-1.5 h-1.5 bg-[#f6cf92] rounded-full"></div>
-            {feature}
-          </div>
-        ))}
-      </div>
-
-      <button         onClick={() => router.push("/ContactUs")}
-className="w-full py-3 bg-gradient-to-r from-[#f6cf92] to-[#f6d992] text-[#4D5557] font-semibold rounded-lg hover:shadow-lg transition-all duration-300 hover:scale-105">
+      <button
+        onClick={() => router.push("/ContactUs")}
+        className="w-full py-3 bg-gradient-to-r from-[#541b0c] to-[#3d1308] text-white font-semibold rounded-full shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
+      >
         Contact for Details
       </button>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#f6cf92] via-white to-[#f6cf92] relative overflow-hidden">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-0 left-0 w-72 h-72 bg-[#f6d992] opacity-20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#f6cf92] opacity-20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute top-1/2 left-1/4 w-64 h-64 bg-[#f6d992] opacity-10 rounded-full blur-2xl" />
+    <div className="min-h-screen bg-gradient-to-b from-[#fbe8cb] via-[#fdf5e9] to-[#fbe8cb] pt-8 pb-28 sm:pb-32 relative overflow-hidden">
+      <WaveBackdrop variant="flowB" bottomColor="#fdf5e9" />
 
-      {/* Energy Flow Background */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="w-full h-full bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjYwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxwYXR0ZXJuIGlkPSJlbmVyZ3kiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj4KICAgICAgPHBhdGggZD0iTTUwIDEwIEw5MCA1MCBMNTBEOTAGTDEWIDI1aCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNEQ1NTU3IiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjAuMyIvPgogICAgPC9wYXR0ZXJuPgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0idXJsKCNlbmVyZ3kpIi8+Cjwvc3ZnPg==')] bg-repeat"></div>
-      </div>
+      <div className="relative z-10 container mx-auto px-5 sm:px-6 py-12">
+        {/* Centered Lotus Divider */}
+        <div className="flex items-center justify-center gap-4 w-full max-w-md mx-auto mb-3" aria-hidden="true">
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+          <svg viewBox="0 0 64 36" className="h-7 w-12 shrink-0 text-[#cf985c]">
+            <path d="M32 3 C28 12, 27 21, 32 30 C37 21, 36 12, 32 3 Z" fill="currentColor" />
+            <path d="M21 8 C20 17, 23 25, 30 31 C29 22, 26 14, 21 8 Z" fill="currentColor" fillOpacity="0.85" />
+            <path d="M43 8 C38 14, 35 22, 34 31 C41 25, 44 17, 43 8 Z" fill="currentColor" fillOpacity="0.85" />
+            <path d="M12 16 C15 24, 21 29, 29 32 C24 24, 19 19, 12 16 Z" fill="currentColor" fillOpacity="0.7" />
+            <path d="M52 16 C45 19, 40 24, 35 32 C43 29, 49 24, 52 16 Z" fill="currentColor" fillOpacity="0.7" />
+          </svg>
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+        </div>
 
-      <div className="relative z-10 container mx-auto px-6 py-16">
         {/* Header */}
-        <div className="text-center mb-16 fade-in-up">
-          <h1 
-            className="text-5xl md:text-7xl font-bold text-[#4D5557] mb-6 leading-tight"
-            style={{ fontFamily: 'Playfair Display' }}
-          >
-            Transform Your Life
-            <br />
-            <span className="bg-gradient-to-r from-[#4D5557] to-[#4A1A11] bg-clip-text text-transparent">
-              Through Yoga
-            </span>
-          </h1>
-          <p className="text-lg text-[#4A1A11] max-w-3xl mx-auto leading-relaxed">
-            Experience the ancient practice of yoga with our comprehensive global services. 
-            From beginner classes to teacher training, discover balance, strength, and inner peace.
-          </p>
-        </div>
+        <Reveal variant="fadeUp">
+          <div className="text-center mb-14">
+            <h1 
+              className="text-4xl sm:text-5xl md:text-6xl font-bold text-[#4a1a11] mb-5 leading-tight tracking-tight"
+              style={{ fontFamily: 'Playfair Display' }}
+            >
+              Transform Your Life{' '}
+              <span className="block italic text-[#541b0c]">
+                Through Yoga
+              </span>
+            </h1>
+            <p className="text-base sm:text-lg text-[#4a1a11]/90 max-w-3xl mx-auto leading-relaxed">
+              Experience the ancient practice of yoga with our comprehensive global services. 
+              From beginner classes to teacher training, discover balance, strength, and inner peace.
+            </p>
+          </div>
 
-        {/* Category Navigation */}
-        <div className="flex flex-wrap justify-center gap-4 mb-12 fade-in-up" style={{ animationDelay: '0.2s' }}>
-          {Object.entries(serviceCategories).map(([key, category]) => (
-            <CategoryButton
-              key={key}
-              categoryKey={key}
-              category={category}
-              isActive={activeCategory === key}
-            />
-          ))}
-        </div>
+          {/* Category Navigation */}
+          <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mb-12">
+            {Object.entries(serviceCategories).map(([key, category]) => (
+              <CategoryButton
+                key={key}
+                categoryKey={key}
+                category={category}
+                isActive={activeCategory === key}
+              />
+            ))}
+          </div>
+        </Reveal>
 
         {/* Services Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 mb-16">
           {serviceCategories[activeCategory].services.map((service, index) => (
             <ServiceCard key={index} service={service} index={index} />
           ))}
         </div>
 
         {/* Special Features Section */}
-        <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 text-center fade-in-up mb-16" style={{ animationDelay: '0.4s' }}>
-          <h2 
-            className="text-3xl font-bold text-[#4D5557] mb-6"
-            style={{ fontFamily: 'Playfair Display' }}
-          >
-            Why Choose Our Global Yoga Services?
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-[#4A1A11]">
-            <div className="space-y-3">
-              <div className="w-12 h-12 bg-[#f6cf92] rounded-full flex items-center justify-center mx-auto">
-                <Users className="w-6 h-6 text-[#4D5557]" />
+        <Reveal variant="scaleIn">
+          <div className="bg-[#fdf5e9]/90 backdrop-blur-sm border border-[#4a1a11]/12 rounded-3xl p-8 md:p-10 text-center mb-16 shadow-md">
+            <h2 
+              className="text-3xl font-bold italic text-[#4a1a11] mb-8"
+              style={{ fontFamily: 'Playfair Display' }}
+            >
+              Why Choose Our Global Yoga Services?
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-[#4a1a11]">
+              <div className="space-y-3">
+                <div className="w-12 h-12 bg-[#f6cf92]/60 border border-[#4a1a11]/15 rounded-full flex items-center justify-center mx-auto">
+                  <Users className="w-6 h-6 text-[#541b0c]" />
+                </div>
+                <h3 className="font-semibold text-[#4a1a11]">Expert Teachers</h3>
+                <p className="text-sm text-[#4a1a11]/85">Certified instructors with years of experience across all yoga styles</p>
               </div>
-              <h3 className="font-semibold text-[#4D5557]">Expert Teachers</h3>
-              <p className="text-sm">Certified instructors with years of experience across all yoga styles</p>
-            </div>
-            <div className="space-y-3">
-              <div className="w-12 h-12 bg-[#f6cf92] rounded-full flex items-center justify-center mx-auto">
-                <Waves className="w-6 h-6 text-[#4D5557]" />
+              <div className="space-y-3">
+                <div className="w-12 h-12 bg-[#f6cf92]/60 border border-[#4a1a11]/15 rounded-full flex items-center justify-center mx-auto">
+                  <Waves className="w-6 h-6 text-[#541b0c]" />
+                </div>
+                <h3 className="font-semibold text-[#4a1a11]">Holistic Approach</h3>
+                <p className="text-sm text-[#4a1a11]/85">Mind, body, and spirit integration for complete wellness</p>
               </div>
-              <h3 className="font-semibold text-[#4D5557]">Holistic Approach</h3>
-              <p className="text-sm">Mind, body, and spirit integration for complete wellness</p>
-            </div>
-            <div className="space-y-3">
-              <div className="w-12 h-12 bg-[#f6cf92] rounded-full flex items-center justify-center mx-auto">
-                <Sparkles className="w-6 h-6 text-[#4D5557]" />
+              <div className="space-y-3">
+                <div className="w-12 h-12 bg-[#f6cf92]/60 border border-[#4a1a11]/15 rounded-full flex items-center justify-center mx-auto">
+                  <Sparkles className="w-6 h-6 text-[#541b0c]" />
+                </div>
+                <h3 className="font-semibold text-[#4a1a11]">All Levels Welcome</h3>
+                <p className="text-sm text-[#4a1a11]/85">From beginners to advanced practitioners, everyone is supported</p>
               </div>
-              <h3 className="font-semibold text-[#4D5557]">All Levels Welcome</h3>
-              <p className="text-sm">From beginners to advanced practitioners, everyone is supported</p>
-            </div>
-            <div className="space-y-3">
-              <div className="w-12 h-12 bg-[#f6cf92] rounded-full flex items-center justify-center mx-auto">
-                <Sun className="w-6 h-6 text-[#4D5557]" />
+              <div className="space-y-3">
+                <div className="w-12 h-12 bg-[#f6cf92]/60 border border-[#4a1a11]/15 rounded-full flex items-center justify-center mx-auto">
+                  <Sun className="w-6 h-6 text-[#541b0c]" />
+                </div>
+                <h3 className="font-semibold text-[#4a1a11]">Global Reach</h3>
+                <p className="text-sm text-[#4a1a11]/85">Online and in-person classes available worldwide</p>
               </div>
-              <h3 className="font-semibold text-[#4D5557]">Global Reach</h3>
-              <p className="text-sm">Online and in-person classes available worldwide</p>
             </div>
           </div>
-        </div>
+        </Reveal>
 
         {/* CTA Section */}
-        <div className="text-center mt-16 fade-in-up" style={{ animationDelay: '0.6s' }}>
-          <h2 
-            className="text-3xl font-bold text-[#4D5557] mb-4"
-            style={{ fontFamily: 'Playfair Display' }}
-          >
-            Begin Your Yoga Journey Today
-          </h2>
-          <p className="text-[#4A1A11] mb-8 max-w-2xl mx-auto">
-              Whether you&apos;re seeking physical fitness, mental clarity, or spiritual growth, our comprehensive yoga services will guide you on your path to wellness.
+        <Reveal variant="fadeUp" delay={100}>
+          <div className="text-center mt-14">
+            <h2 
+              className="text-3xl font-bold italic text-[#4a1a11] mb-4"
+              style={{ fontFamily: 'Playfair Display' }}
+            >
+              Begin Your Yoga Journey Today
+            </h2>
+            <p className="text-[#4a1a11]/90 mb-6 max-w-2xl mx-auto">
+                Whether you&apos;re seeking physical fitness, mental clarity, or spiritual growth, our comprehensive yoga services will guide you on your path to wellness.
 
-          </p>
-        </div>
+            </p>
+          </div>
+        </Reveal>
       </div>
 
       {/* Animations */}

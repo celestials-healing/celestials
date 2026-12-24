@@ -1,6 +1,8 @@
 'use client'
 import { useState } from 'react';
 import { Mail, Phone } from 'lucide-react';
+import WaveBackdrop from '../components/WaveBackdrop';
+import Reveal from '../components/Reveal';
 
 export default function ContactUs() {
   const [formData, setFormData] = useState({
@@ -18,7 +20,7 @@ export default function ContactUs() {
       ...prev,
       [name]: value
     }));
-    
+
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
@@ -51,12 +53,12 @@ export default function ContactUs() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) return;
 
     setIsSubmitting(true);
     setErrors({});
-    
+
     try {
       const response = await fetch('/api/Contact', {
         method: 'POST',
@@ -71,7 +73,7 @@ export default function ContactUs() {
       if (data.success) {
         setSubmitSuccess(true);
         setFormData({ name: '', email: '', message: '' });
-        
+
         // Reset success message after 5 seconds
         setTimeout(() => {
           setSubmitSuccess(false);
@@ -97,47 +99,52 @@ export default function ContactUs() {
   };
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#f6cf92] to-white overflow-hidden">
-      {/* Top Left Circle */}
-      <div className="absolute top-0 left-0 w-32 h-32 md:w-48 lg:w-72 md:h-48 lg:h-72 bg-[#f6d992] opacity-30 rounded-full blur-3xl" />
-      
-      {/* Top Right Circle */}
-      <div className="absolute top-0 right-0 w-32 h-32 md:w-48 lg:w-72 md:h-48 lg:h-72 bg-[#f6d992] opacity-30 rounded-full blur-3xl" />
-
-      {/* Background Decorative Element */}
-      <div className="absolute top-20 left-10 w-64 h-64 bg-[#f6d992] opacity-10 rounded-full blur-3xl" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-[#f6d992] opacity-10 rounded-full blur-3xl" />
+    <div className="relative min-h-screen bg-gradient-to-b from-[#f6cf92] via-[#fbe8cb] to-[#fdf5e9] pb-16 sm:pb-24 overflow-hidden">
+      <WaveBackdrop variant="hero" bottomColor="#f6cf92" />
 
       {/* Main Content */}
-      <div className="relative z-10 container mx-auto px-6 py-16 md:py-24">
+      <div className="relative z-10 container mx-auto px-5 sm:px-6 py-14 md:py-20">
+        {/* Centered Lotus Divider */}
+        <div className="flex items-center justify-center gap-4 max-w-md mx-auto mb-3" aria-hidden="true">
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+          <svg viewBox="0 0 64 36" className="h-7 w-12 shrink-0 text-[#cf985c]">
+            <path d="M32 3 C28 12, 27 21, 32 30 C37 21, 36 12, 32 3 Z" fill="currentColor" />
+            <path d="M21 8 C20 17, 23 25, 30 31 C29 22, 26 14, 21 8 Z" fill="currentColor" fillOpacity="0.85" />
+            <path d="M43 8 C38 14, 35 22, 34 31 C41 25, 44 17, 43 8 Z" fill="currentColor" fillOpacity="0.85" />
+            <path d="M12 16 C15 24, 21 29, 29 32 C24 24, 19 19, 12 16 Z" fill="currentColor" fillOpacity="0.7" />
+            <path d="M52 16 C45 19, 40 24, 35 32 C43 29, 49 24, 52 16 Z" fill="currentColor" fillOpacity="0.7" />
+          </svg>
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+        </div>
+
         {/* Header */}
-        <div className="text-center mb-16 fade-in-up">
-          <h1 
-            className="text-5xl md:text-7xl font-extrabold text-[#4D5557] mb-6"
+        <div className="text-center mb-12 fade-in-up">
+          <h1
+            className="text-4xl sm:text-5xl md:text-6xl font-bold italic text-[#4a1a11] mb-4"
             style={{ fontFamily: 'Playfair Display' }}
           >
             Get in Touch
           </h1>
-          <p className="text-lg md:text-xl text-[#4A1A11] max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg md:text-xl text-[#4a1a11]/90 max-w-2xl mx-auto">
             Have questions about our healing sessions? We&apos;d love to hear from you.
           </p>
         </div>
 
         {/* Contact Cards Container */}
-        <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-8 lg:gap-12 mb-16">
+        <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-7 lg:gap-10 mb-14">
           {/* Email Card */}
-          <div className="bg-white bg-opacity-80 backdrop-blur-sm rounded-3xl p-8 md:p-10 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2 fade-in-left">
+          <div className="bg-[#fdf5e9]/95 backdrop-blur-sm border border-[#4a1a11]/12 rounded-3xl p-8 md:p-10 shadow-[0_14px_34px_-10px_rgba(74,26,17,0.16)] hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1.5 fade-in-left">
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="bg-[#4D5557] p-6 rounded-full">
-                <Mail className="w-8 h-8 text-white" />
+              <div className="bg-[#541b0c] p-5 rounded-full shadow-md">
+                <Mail className="w-7 h-7 text-[#f6cf92]" />
               </div>
-              <h3 className="text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+              <h3 className="text-2xl sm:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                 Email Us
               </h3>
-              
-              <a 
-                href="mailto:hello@celestialshealing.com" 
-                className="text-xl font-semibold text-[#4D5557] hover:text-[#32120b] transition-colors break-all"
+
+              <a
+                href="mailto:hello@celestialshealing.com"
+                className="text-lg sm:text-xl font-semibold text-[#541b0c] hover:text-[#38150e] transition-colors break-all"
               >
                 hello@celestialshealing.com
               </a>
@@ -145,18 +152,18 @@ export default function ContactUs() {
           </div>
 
           {/* Phone Card */}
-          <div className="bg-white bg-opacity-80 backdrop-blur-sm rounded-3xl p-8 md:p-10 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2 fade-in-right">
+          <div className="bg-[#fdf5e9]/95 backdrop-blur-sm border border-[#4a1a11]/12 rounded-3xl p-8 md:p-10 shadow-[0_14px_34px_-10px_rgba(74,26,17,0.16)] hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1.5 fade-in-right">
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="bg-[#4D5557] p-6 rounded-full">
-                <Phone className="w-8 h-8 text-white" />
+              <div className="bg-[#541b0c] p-5 rounded-full shadow-md">
+                <Phone className="w-7 h-7 text-[#f6cf92]" />
               </div>
-              <h3 className="text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+              <h3 className="text-2xl sm:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                 Call Us
               </h3>
-              
-              <a 
-                href="tel:+7303089983" 
-                className="text-xl font-semibold text-[#4D5557] hover:text-[#32120b] transition-colors"
+
+              <a
+                href="tel:+917303089983"
+                className="text-lg sm:text-xl font-semibold text-[#541b0c] hover:text-[#38150e] transition-colors"
               >
                 +91 7303089983
               </a>
@@ -165,23 +172,23 @@ export default function ContactUs() {
         </div>
 
         {/* Contact Form */}
-        <div className="max-w-3xl mx-auto fade-in-up-delay-2">
-          <div className="bg-white bg-opacity-80 backdrop-blur-sm rounded-3xl p-8 md:p-12 shadow-xl">
-            <h2 
-              className="text-3xl md:text-4xl font-bold text-[#4D5557] mb-8 text-center"
+        <Reveal variant="scaleIn" delay={120} className="max-w-3xl mx-auto">
+          <div className="bg-[#fdf5e9]/95 backdrop-blur-sm border border-[#4a1a11]/15 rounded-3xl p-7 sm:p-10 md:p-12 shadow-[0_20px_48px_-12px_rgba(74,26,17,0.2)]">
+            <h2
+              className="text-3xl md:text-4xl font-bold italic text-[#4a1a11] mb-8 text-center"
               style={{ fontFamily: 'Playfair Display' }}
             >
               Tell us about your experience
             </h2>
 
             {submitSuccess && (
-              <div className="mb-6 bg-green-50 border border-green-400 text-green-700 px-4 py-3 rounded-lg">
+              <div className="mb-6 bg-green-50 border border-green-400 text-green-700 px-4 py-3 rounded-xl">
                 Thank you for Sharing with us.
               </div>
             )}
 
             {errors.general && (
-              <div className="mb-6 bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
+              <div className="mb-6 bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded-xl">
                 {errors.general}
               </div>
             )}
@@ -189,7 +196,7 @@ export default function ContactUs() {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Name Input */}
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-[#4D5557] mb-2">
+                <label htmlFor="name" className="block text-sm font-semibold text-[#4a1a11] mb-2">
                   Your Name
                 </label>
                 <input
@@ -199,16 +206,15 @@ export default function ContactUs() {
                   value={formData.name}
                   onChange={handleInputChange}
                   placeholder="Enter your full name"
-                  className={`w-full px-4 py-3 border ${
-                    errors.name ? 'border-red-500' : 'border-[#f6d992]'
-                  } text-black rounded-lg focus:ring-2 focus:ring-[#4D5557] focus:border-transparent outline-none transition duration-300`}
+                  className={`w-full px-4 py-3 bg-white border ${errors.name ? 'border-red-500' : 'border-[#4a1a11]/20'
+                    } text-[#2c2c2c] rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300`}
                 />
                 {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
               </div>
 
               {/* Email Input */}
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-[#4D5557] mb-2">
+                <label htmlFor="email" className="block text-sm font-semibold text-[#4a1a11] mb-2">
                   Email Address
                 </label>
                 <input
@@ -218,16 +224,15 @@ export default function ContactUs() {
                   value={formData.email}
                   onChange={handleInputChange}
                   placeholder="Enter your email"
-                  className={`w-full px-4 py-3 border ${
-                    errors.email ? 'border-red-500' : 'border-[#f6d992]'
-                  } text-black rounded-lg focus:ring-2 focus:ring-[#4D5557] focus:border-transparent outline-none transition duration-300`}
+                  className={`w-full px-4 py-3 bg-white border ${errors.email ? 'border-red-500' : 'border-[#4a1a11]/20'
+                    } text-[#2c2c2c] rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300`}
                 />
                 {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
               </div>
 
               {/* Message Textarea */}
               <div>
-                <label htmlFor="message" className="block text-sm font-medium text-[#4D5557] mb-2">
+                <label htmlFor="message" className="block text-sm font-semibold text-[#4a1a11] mb-2">
                   Your Message
                 </label>
                 <textarea
@@ -237,9 +242,8 @@ export default function ContactUs() {
                   onChange={handleInputChange}
                   placeholder="Tell us how we can help you..."
                   rows={6}
-                  className={`w-full px-4 py-3 border ${
-                    errors.message ? 'border-red-500' : 'border-[#f6d992]'
-                  } text-black rounded-lg focus:ring-2 focus:ring-[#4D5557] focus:border-transparent outline-none transition duration-300 resize-none`}
+                  className={`w-full px-4 py-3 bg-white border ${errors.message ? 'border-red-500' : 'border-[#4a1a11]/20'
+                    } text-[#2c2c2c] rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300 resize-none`}
                 />
                 {errors.message && <p className="text-red-500 text-xs mt-1">{errors.message}</p>}
               </div>
@@ -248,8 +252,8 @@ export default function ContactUs() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full px-6 py-4 text-lg font-semibold text-white bg-[#4D5557] hover:bg-[#32120b] rounded-full shadow-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                style={{ fontFamily: 'Playfair Display', fontWeight: "400" }}
+                className="w-full px-6 py-4 text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.45),0_4px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+                style={{ fontFamily: 'Playfair Display' }}
               >
                 {isSubmitting ? (
                   <>
@@ -262,7 +266,7 @@ export default function ContactUs() {
               </button>
             </form>
           </div>
-        </div>
+        </Reveal>
       </div>
 
       {/* Animations */}

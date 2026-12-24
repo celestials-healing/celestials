@@ -2,23 +2,36 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import Contact from '@/models/Contact';
 import mongoose from 'mongoose';
+import { requireAdmin } from '@/lib/auth';
+import { enforceCsrfProtection } from '@/lib/csrf';
+import { parseJsonObjectBody, sanitizeErrorForLog } from '@/lib/validation';
+
+const VALID_STATUSES = ['new', 'read', 'replied'] as const;
 
 interface UpdateData {
   approved?: boolean;
-  status?: 'new' | 'read' | 'replied';
+  status?: (typeof VALID_STATUSES)[number];
 }
 
-// PATCH - Update contact message (approve/unapprove)
+// PATCH - Update contact message (approve/unapprove or status)
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
+    const csrfError = enforceCsrfProtection(request);
+    if (csrfError) {
+      return csrfError;
+    }
 
-    const { id } = await context.params; // ✅ must await params
+    const auth = await requireAdmin(request);
+    if (!auth.authorized) {
+      return auth.response;
+    }
 
-    // Validate MongoDB ObjectId
+    const { id } = await context.params;
+
+    // Validate MongoDB ObjectId before DB operations
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
         { success: false, message: 'Invalid message ID' },
@@ -26,18 +39,56 @@ export async function PATCH(
       );
     }
 
-    const body = await request.json() as Partial<UpdateData>;
-    const { approved, status } = body;
+    const parsedBody = await parseJsonObjectBody(request);
+    if (!parsedBody.ok) {
+      return parsedBody.response;
+    }
 
+    const body = parsedBody.data;
     const updateData: UpdateData = {};
-    if (typeof approved === 'boolean') updateData.approved = approved;
-    if (status && ['new', 'read', 'replied'].includes(status))
-      updateData.status = status as 'new' | 'read' | 'replied';
 
-    const updatedMessage = await Contact.findByIdAndUpdate(id, updateData, {
-      new: true,
-      runValidators: true,
-    });
+    if ('approved' in body) {
+      if (typeof body.approved !== 'boolean') {
+        return NextResponse.json(
+          { success: false, message: 'Invalid approved value' },
+          { status: 400 }
+        );
+      }
+      updateData.approved = body.approved;
+    }
+
+    if ('status' in body) {
+      if (
+        typeof body.status !== 'string' ||
+        !VALID_STATUSES.includes(body.status as (typeof VALID_STATUSES)[number])
+      ) {
+        return NextResponse.json(
+          { success: false, message: 'Invalid status value' },
+          { status: 400 }
+        );
+      }
+      updateData.status = body.status as (typeof VALID_STATUSES)[number];
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json(
+        { success: false, message: 'No valid update fields provided' },
+        { status: 400 }
+      );
+    }
+
+    await connectToDatabase();
+
+    const updatedMessage = await Contact.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      {
+        returnDocument: 'after',
+        runValidators: true,
+      }
+    )
+      .select('-__v')
+      .lean();
 
     if (!updatedMessage) {
       return NextResponse.json(
@@ -55,7 +106,7 @@ export async function PATCH(
       { status: 200 }
     );
   } catch (error: unknown) {
-    console.error('Update contact error:', error);
+    console.error('Update contact error:', sanitizeErrorForLog(error));
     return NextResponse.json(
       { success: false, message: 'Failed to update message' },
       { status: 500 }
@@ -69,7 +120,15 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
+    const csrfError = enforceCsrfProtection(request);
+    if (csrfError) {
+      return csrfError;
+    }
+
+    const auth = await requireAdmin(request);
+    if (!auth.authorized) {
+      return auth.response;
+    }
 
     const { id } = await context.params;
 
@@ -80,7 +139,9 @@ export async function DELETE(
       );
     }
 
-    const deletedMessage = await Contact.findByIdAndDelete(id);
+    await connectToDatabase();
+
+    const deletedMessage = await Contact.findByIdAndDelete(id).select('_id').lean();
 
     if (!deletedMessage) {
       return NextResponse.json(
@@ -94,7 +155,7 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error: unknown) {
-    console.error('Delete contact error:', error);
+    console.error('Delete contact error:', sanitizeErrorForLog(error));
     return NextResponse.json(
       { success: false, message: 'Failed to delete message' },
       { status: 500 }
@@ -108,7 +169,10 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectToDatabase();
+    const auth = await requireAdmin(request);
+    if (!auth.authorized) {
+      return auth.response;
+    }
 
     const { id } = await context.params;
 
@@ -119,7 +183,9 @@ export async function GET(
       );
     }
 
-    const message = await Contact.findById(id);
+    await connectToDatabase();
+
+    const message = await Contact.findById(id).select('-__v').lean();
 
     if (!message) {
       return NextResponse.json(
@@ -133,7 +199,7 @@ export async function GET(
       { status: 200 }
     );
   } catch (error: unknown) {
-    console.error('Fetch contact error:', error);
+    console.error('Fetch contact error:', sanitizeErrorForLog(error));
     return NextResponse.json(
       { success: false, message: 'Failed to fetch message' },
       { status: 500 }

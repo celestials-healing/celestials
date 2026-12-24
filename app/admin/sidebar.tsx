@@ -1,177 +1,226 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { 
-  ChartBarIcon, 
-  ShoppingBagIcon, 
-  InboxIcon, 
-  DocumentTextIcon, 
-  // QuestionMarkCircleIcon, 
+import React, { useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import {
+  ChartBarIcon,
+  SparklesIcon,
+  CreditCardIcon,
   ChatBubbleLeftEllipsisIcon,
-  UserIcon, 
-  ChevronRightIcon,
-  Bars3Icon,
   XMarkIcon,
-  UsersIcon
-} from '@heroicons/react/24/outline';
+  UsersIcon,
+} from "@heroicons/react/24/outline";
 
 interface SidebarItemProps {
   icon: React.ReactNode;
   label: string;
   href: string;
-  active?: boolean;
-  collapsed?: boolean;
+  active: boolean;
+  onNavigate?: () => void;
 }
 
-// interface TabButtonProps {
-//   label: string;
-//   active?: boolean;
-// }
-
-const SidebarItem: React.FC<SidebarItemProps> = ({ icon, label, href, active, collapsed }) => {
+const SidebarItem: React.FC<SidebarItemProps> = ({
+  icon,
+  label,
+  href,
+  active,
+  onNavigate,
+}) => {
   return (
-    <Link href={href} legacyBehavior>
-      <a className={`flex items-center px-4 py-3 rounded-md ${active ? 'bg-[#4A1A11] text-white' : 'hover:bg-[#4A1A11] hover:text-white'}`}>
-        <span className="text-gray-500">{icon}</span>
-        {!collapsed && <span className={`ml-3 ${active ? 'font-medium' : ''} transition-opacity duration-200`}>{label}</span>}
-      </a>
+    <Link
+      href={href}
+      title={label}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+      className={`flex items-center rounded-lg px-3.5 py-2.5 text-sm transition-colors ${
+        active
+          ? "bg-[#541b0c] text-white font-semibold shadow-sm"
+          : "text-[#4a1a11] hover:bg-[#4a1a11]/10 font-medium"
+      }`}
+    >
+      <span className="shrink-0">{icon}</span>
+      <span className="ml-3 truncate">{label}</span>
     </Link>
   );
-}
+};
 
-// const TabButton: React.FC<TabButtonProps> = ({ label, active }) => {
-//   return (
-//     <button className={`px-6 py-3 text-sm font-medium ${active ? 'border-b-2 border-gray-900' : 'text-gray-500 hover:text-gray-700'}`}>
-//       {label}
-//     </button>
-//   );
-// }
 interface SidebarProps {
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  showToggleButton?: boolean;
 }
 
+const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
+  const pathname = usePathname() || "/admin";
 
-const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen, showToggleButton = true })  => {
- 
-  const [isMobile, setIsMobile] = useState(true);
-  const [collapsed, setCollapsed] = useState(false);
-
-  // Check if we're on mobile when component mounts and when window resizes
   useEffect(() => {
-    // Function to handle window resize
-    const handleResize = () => {
-      const currentIsMobile = window.innerWidth < 1024;
-      setIsMobile(currentIsMobile);
-      
-      if (window.innerWidth < 1024) {
-        // Mobile view - sidebar defaults to closed
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
         setIsOpen(false);
-      } else if (window.innerWidth < 1280) {
-        // Tablet view - collapsed sidebar always visible
-        setCollapsed(true);
-        setIsOpen(true);
-      } else {
-        // Desktop view - full sidebar always visible
-        setCollapsed(false);
-        setIsOpen(true);
       }
     };
 
-    // Run once on mount
-    handleResize();
-    
-    // Add event listener
-    window.addEventListener('resize', handleResize);
-    
-    // Cleanup
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, setIsOpen]);
 
-  const toggleSidebar = () => {
-    setIsOpen(!isOpen);
+  const closeMobileDrawer = () => {
+    setIsOpen(false);
   };
+
+  const navItems = [
+    {
+      label: "Dashboard",
+      href: "/admin",
+      icon: <ChartBarIcon className="h-5 w-5" />,
+      active: pathname === "/admin",
+    },
+    {
+      label: "Users",
+      href: "/admin/Users",
+      icon: <UsersIcon className="h-5 w-5" />,
+      active: pathname.startsWith("/admin/Users"),
+    },
+    {
+      label: "Services",
+      href: "/admin/Services",
+      icon: <SparklesIcon className="h-5 w-5" />,
+      active: pathname.startsWith("/admin/Services"),
+    },
+    {
+      label: "Payments",
+      href: "/admin/Payment",
+      icon: <CreditCardIcon className="h-5 w-5" />,
+      active: pathname.startsWith("/admin/Payment"),
+    },
+    {
+      label: "Messages",
+      href: "/admin/message",
+      icon: <ChatBubbleLeftEllipsisIcon className="h-5 w-5" />,
+      active: pathname.startsWith("/admin/message"),
+    },
+  ];
 
   return (
     <>
-      {/* Mobile menu button */}
-      {showToggleButton && (
-        <button 
-          onClick={toggleSidebar} 
-          className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-md bg-white shadow-md"
-          aria-label="Toggle sidebar"
-        >
-          {isOpen ? 
-            <XMarkIcon className="w-6 h-6 text-gray-600" /> : 
-            <Bars3Icon className="w-6 h-6 text-gray-600" />
-          }
-        </button>
-      )}
-
-      {/* Sidebar overlay for mobile */}
-      {isOpen && isMobile && (
-        <div 
-          className="fixed inset-0 bg-[#f6cf92] bg-opacity-50 z-40"
-          onClick={() => setIsOpen(false)}
+      {/* Mobile drawer backdrop */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={closeMobileDrawer}
           aria-hidden="true"
         />
       )}
 
       {/* Sidebar */}
-      <aside 
-        className={`bg-#f6cf92 border-r border-[#4A1A11] fixed h-full z-40 transition-all duration-300 ease-in-out ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        } ${collapsed ? 'w-20' : 'w-64'} lg:translate-x-0`}
+      <aside
+        aria-label="Admin navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex h-full w-60 flex-col justify-between overflow-hidden border-r border-[#4a1a11]/15 bg-gradient-to-b from-[#f6cf92] via-[#f8d7a1] to-[#f4c782] text-[#4a1a11] transition-transform duration-300 ease-in-out lg:fixed lg:top-0 lg:bottom-0 lg:left-0 lg:z-30 lg:h-auto lg:w-60 lg:translate-x-0 lg:overflow-y-auto ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
-        
-        
-        {!collapsed && <div className="px-4 py-2 text-sm text-[#4A1A11]">Main menu</div>}
-        
-        <nav className="px-2 space-y-1">
-          <SidebarItem icon={<ChartBarIcon className="w-6 h-6" />} label="Dashboard" href="/admin" active collapsed={collapsed} />
-          <SidebarItem icon={<UsersIcon className="w-6 h-6" />} label="Users" href="/admin/Users" collapsed={collapsed} />
-          <SidebarItem icon={<ShoppingBagIcon className="w-6 h-6" />} label="Products" href="/admin/Products" collapsed={collapsed} />
-          <SidebarItem icon={<InboxIcon className="w-6 h-6" />} label="Courses" href="/admin/Courses" collapsed={collapsed} />
-          <SidebarItem icon={<DocumentTextIcon className="w-6 h-6" />} label="Payments" href="/admin/Payment" collapsed={collapsed} />
-          <SidebarItem icon={<ChatBubbleLeftEllipsisIcon className="w-6 h-6" />} label="Messages" href="/admin/message" collapsed={collapsed} />
-        </nav>
-        
-        {/* {!collapsed && <div className="mt-8 px-4 py-2 text-sm text-gray-500">FAQs</div>}
-        {collapsed && <div className="mt-8 border-t border-gray-200 pt-4"></div>} */}
-        
-        {/* <nav className="px-2 space-y-1">
-          <SidebarItem icon={<DocumentTextIcon className="w-6 h-6" />} label="Resources" href="/resources" collapsed={collapsed} />
-          <SidebarItem icon={<QuestionMarkCircleIcon className="w-6 h-6" />} label="Help" href="/help" collapsed={collapsed} />
-        </nav> */}
-        
-        <div className={`absolute bottom-0 ${collapsed ? 'w-20' : 'w-64'} border-t border-[#4A1A11]`}>
-          <div className={`flex items-center p-4 ${collapsed ? 'justify-center' : ''}`}>
-            <div className="p-2 bg-[#4A1A11] rounded-full">
-              <UserIcon className="w-5 h-5 text-white bg-[#4A1A11]" />
-            </div>
-            {!collapsed && (
-              <>
-                <div className="ml-3">
-                  <div className="text-sm font-medium">Account</div>
-                  <div className="text-xs text-[#4A1A11]">abcdef@gmail.com</div>
-                </div>
-                <div className="ml-auto">
-                  <ChevronRightIcon className="w-5 h-5 text-[#4A1A11]" />
-                </div>
-              </>
-            )}
+        <div>
+          {/* Top Brand Header inside Sidebar */}
+          <div className="flex items-center justify-between border-b border-[#4a1a11]/15 px-4 py-4 lg:justify-center">
+            <Link
+              href="/"
+              onClick={closeMobileDrawer}
+              className="flex items-center justify-center"
+              title="Celestials Healing"
+            >
+              <Image
+                src="/Logo (3).png"
+                alt="Celestials Healing Logo"
+                width={120}
+                height={120}
+                unoptimized
+                className="h-20 w-20 object-contain"
+                priority
+              />
+            </Link>
+            <button
+              type="button"
+              onClick={closeMobileDrawer}
+              aria-label="Close navigation menu"
+              className="rounded-md p-1.5 text-[#4a1a11]/80 hover:bg-[#4a1a11]/10 hover:text-[#4a1a11] lg:hidden"
+            >
+              <XMarkIcon className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="pt-4">
+            <nav className="space-y-1 px-3">
+              {navItems.map((item) => (
+                <SidebarItem
+                  key={item.href}
+                  icon={item.icon}
+                  label={item.label}
+                  href={item.href}
+                  active={item.active}
+                  onNavigate={closeMobileDrawer}
+                />
+              ))}
+            </nav>
           </div>
         </div>
-      </aside>
 
-      {/* Content area offset */}
-      <div className={`transition-all duration-300 ${
-        isOpen ? (collapsed ? 'lg:ml-20' : 'lg:ml-64') : 'lg:ml-0'
-      }`}>
-        {/* Your page content goes here */}
-      </div>
+        {/* Bottom Lotus Watermark + Sweeping Mahogany Wave */}
+        <div
+          className="pointer-events-none relative mt-auto select-none pt-6"
+          aria-hidden="true"
+        >
+          <div className="-mb-2 flex justify-center">
+            <svg viewBox="0 0 180 96" className="h-28 w-44">
+              <path
+                d="M90 10 C80 30, 77 52, 90 74 C103 52, 100 30, 90 10 Z"
+                fill="#fbe6c2"
+                fillOpacity="0.62"
+              />
+              <path
+                d="M65 20 C62 41, 69 60, 86 76 C83 54, 77 35, 65 20 Z"
+                fill="#fbe6c2"
+                fillOpacity="0.54"
+              />
+              <path
+                d="M115 20 C103 35, 97 54, 94 76 C111 60, 118 41, 115 20 Z"
+                fill="#fbe6c2"
+                fillOpacity="0.54"
+              />
+              <path
+                d="M42 36 C47 55, 60 69, 82 78 C71 58, 59 44, 42 36 Z"
+                fill="#fbe6c2"
+                fillOpacity="0.45"
+              />
+              <path
+                d="M138 36 C121 44, 109 58, 98 78 C120 69, 133 55, 138 36 Z"
+                fill="#fbe6c2"
+                fillOpacity="0.45"
+              />
+              <path
+                d="M22 54 C35 69, 55 78, 78 81 C61 68, 42 58, 22 54 Z"
+                fill="#fbe6c2"
+                fillOpacity="0.35"
+              />
+              <path
+                d="M158 54 C138 58, 119 68, 102 81 C125 78, 145 69, 158 54 Z"
+                fill="#fbe6c2"
+                fillOpacity="0.35"
+              />
+            </svg>
+          </div>
+          <svg
+            viewBox="0 0 240 68"
+            className="block h-16 w-full text-[#541b0c]"
+            preserveAspectRatio="none"
+            fill="currentColor"
+          >
+            <path d="M0 36 C 58 30, 112 44, 166 26 C 202 14, 224 4, 240 0 L 240 68 L 0 68 Z" />
+          </svg>
+        </div>
+      </aside>
     </>
   );
 };

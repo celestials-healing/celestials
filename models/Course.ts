@@ -9,6 +9,8 @@ const CourseSchema = new Schema(
     discountedPrice: { type: Number, required: true },
     imageUrls: { type: [String], default: [] },
     fields: { type: [String], default: [] }, // Add fields array
+    isArchived: { type: Boolean, default: false },
+    archivedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

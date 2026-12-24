@@ -7,6 +7,7 @@ interface User {
   lastName: string;
   email: string;
   isVerified: boolean;
+  isAdmin?: boolean;
 }
 
 interface AuthContextType {
@@ -26,21 +27,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   const isLoggedIn = !!user;
-  const isAdmin = user?.email === "twdurgesh226@gmail.com";
+  const isAdmin = Boolean(user?.isAdmin);
 
-  // Check authentication status
+  // Check authentication status using the httpOnly cookie via /api/auth/me
   const checkAuthStatus = async () => {
     setIsLoading(true);
     try {
-      if (apiClient.isAuthenticated()) {
-        const response = await apiClient.getCurrentUser();
-        if (response.success && response.user) {
-          setUser(response.user);
-        } else {
-          apiClient.clearAuth();
-          setUser(null);
-        }
+      const response = await apiClient.getCurrentUser();
+      if (response.success && response.user) {
+        setUser(response.user);
       } else {
+        apiClient.clearAuth();
         setUser(null);
       }
     } catch (error) {
@@ -52,9 +49,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // Initial auth check on mount
+  // Initial auth check on mount (isLoading already starts true)
   useEffect(() => {
-    checkAuthStatus();
+    let active = true;
+
+    const loadInitialAuth = async () => {
+      try {
+        const response = await apiClient.getCurrentUser();
+        if (!active) return;
+        if (response.success && response.user) {
+          setUser(response.user);
+        } else {
+          apiClient.clearAuth();
+          setUser(null);
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        if (!active) return;
+        apiClient.clearAuth();
+        setUser(null);
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadInitialAuth();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Login function to be called after successful login

@@ -83,7 +83,6 @@ const cards = [
 ];
 
 
-const CAROUSEL_LENGTH = 8;
 const ITEM_DEPTH = 80;
 
 // Update this array with your actual images and content
@@ -140,13 +139,15 @@ const carouselData = [
 
 export default function Carousel3D() {
   const [index, setIndex] = useState(0);
-  
-  const z = CAROUSEL_LENGTH * ITEM_DEPTH;
-  const currentSlide = carouselData[((index % CAROUSEL_LENGTH) + CAROUSEL_LENGTH) % CAROUSEL_LENGTH];
-  const angle = (index / CAROUSEL_LENGTH) * -360;
-  
+  const slideCount = carouselData.length;
+  const safeIndex = slideCount > 0 ? ((index % slideCount) + slideCount) % slideCount : 0;
+
+  const z = Math.max(1, slideCount) * ITEM_DEPTH;
+  const currentSlide = carouselData[safeIndex] ?? carouselData[0];
+  const angle = slideCount > 0 ? (index / slideCount) * -360 : 0;
+
   const getTransform = (id: number): string => {
-    const deg = id * (360 / CAROUSEL_LENGTH);
+    const deg = slideCount > 0 ? id * (360 / slideCount) : 0;
     return `rotateY(${deg}deg) translateZ(${z}px)`;
   };
   
@@ -222,16 +223,16 @@ export default function Carousel3D() {
           {/* Previous button */}
           <button
             className="absolute top-[2px] left-[2px] w-[500px] h-[320px] opacity-0 hover:opacity-5 cursor-pointer rounded-xl border-4 border-transparent active:opacity-10 transition-opacity"
-            style={{ transform: getTransform(CAROUSEL_LENGTH - 1) }}
-            onClick={() => setIndex(index - 1)}
+            style={{ transform: getTransform(Math.max(0, slideCount - 1)) }}
+            onClick={() => setIndex((prev) => prev - 1)}
             aria-label="Previous image"
           />
           
           {/* Next button */}
           <button
             className="absolute top-[2px] left-[2px] w-[500px] h-[320px] opacity-0 hover:opacity-5 cursor-pointer rounded-xl border-4 border-transparent active:opacity-10 transition-opacity"
-            style={{ transform: getTransform(1) }}
-            onClick={() => setIndex(index + 1)}
+            style={{ transform: getTransform(slideCount > 1 ? 1 : 0) }}
+            onClick={() => setIndex((prev) => prev + 1)}
             aria-label="Next image"
           />
         </div>
@@ -256,7 +257,7 @@ export default function Carousel3D() {
               key={i}
               onClick={() => setIndex(i)}
               className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                ((index % CAROUSEL_LENGTH) + CAROUSEL_LENGTH) % CAROUSEL_LENGTH === i
+                safeIndex === i
                   ? 'bg-[#4a1e16] w-8'
                   : 'bg-[#fabc5a] hover:bg-[#4D5557]'
               }`}

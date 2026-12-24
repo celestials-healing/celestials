@@ -7,4 +7,6 @@ export type Product = {
   fields?: string[]; // Add optional fields array
   originalPrice?: number;
   discountedPrice?: number;
+  isArchived?: boolean;
+  archivedAt?: string | null;
 };

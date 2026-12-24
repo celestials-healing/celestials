@@ -1,12 +1,16 @@
 'use client'
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/lib/AuthContext';
+import { sanitizeRedirectPath } from '@/lib/password-policy';
+import WaveBackdrop from '../components/WaveBackdrop';
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login } = useAuth();
+  const safeRedirect = sanitizeRedirectPath(searchParams.get('redirect'), '/');
   
   const [formData, setFormData] = useState({
     email: '',
@@ -57,12 +61,15 @@ export default function LoginPage() {
       
       if (response.success && response.user) {
         login(response.user);
-        router.push('/');
+        window.location.assign(safeRedirect);
       } else {
         const errorMap: Record<string, string> = {};
         response.errors?.forEach(error => {
           errorMap[error.field] = error.message;
         });
+        if (!errorMap.general && (!response.errors || response.errors.length === 0)) {
+          errorMap.general = response.message || 'Invalid credentials';
+        }
         setErrors(errorMap);
       }
     } catch (error) {
@@ -74,23 +81,25 @@ export default function LoginPage() {
   };
 
   const handleSignUpClick = () => {
-    router.push('/Register');
+    router.push(
+      safeRedirect !== '/'
+        ? `/Register?redirect=${encodeURIComponent(safeRedirect)}`
+        : '/Register'
+    );
   };
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#f6cf92] to-white overflow-hidden">
-      {/* Simplified Background Elements */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-[#f6d992] opacity-20 rounded-full blur-3xl" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#f6d992] opacity-20 rounded-full blur-3xl" />
+    <div className="relative min-h-screen bg-gradient-to-b from-[#f6cf92] via-[#fbe8cb] to-[#fdf5e9] pb-16 sm:pb-24 overflow-hidden">
+      <WaveBackdrop variant="hero" bottomColor="#f6cf92" />
 
       <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-7xl">
           {/* Header Section */}
-          <div className="text-center mb-16 fade-in">
-            <h1 className="text-5xl md:text-6xl font-bold text-[#4D5557] mb-6" style={{ fontFamily: 'Playfair Display', fontWeight: "700" }}>
+          <div className="text-center mb-12 fade-in">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold italic text-[#4a1a11] mb-4" style={{ fontFamily: 'Playfair Display' }}>
               Welcome Back
             </h1>
-            <p className="text-xl text-[#4A1A11] mb-4" style={{ fontFamily: 'Playfair Display', fontWeight: "400" }}>
+            <p className="text-lg sm:text-xl text-[#4a1a11]/90 mb-4" style={{ fontFamily: 'Playfair Display' }}>
               Continue your healing journey with us
             </p>
           </div>
@@ -101,7 +110,7 @@ export default function LoginPage() {
             {/* Left Side - Video and Features */}
             <div className="space-y-8 slide-left">
               {/* Video Container */}
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl">
+              <div className="relative rounded-3xl overflow-hidden border-2 border-[#f6cf92]/75 shadow-[0_20px_48px_-12px_rgba(74,26,17,0.28)]">
                 <div className="relative" style={{ paddingBottom: '56.25%' }}>
                   <iframe
                     className="absolute top-0 left-0 w-full h-full"
@@ -126,9 +135,9 @@ export default function LoginPage() {
                     className="flex items-center gap-5 feature-item"
                     style={{ animationDelay: feature.delay }}
                   >
-                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-[#f6d992] to-[#4D5557] flex items-center justify-center shadow-lg">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#541b0c] flex items-center justify-center shadow-md border border-[#f6cf92]/40">
                       <svg
-                        className="w-5 h-5 text-white check-mark"
+                        className="w-4 h-4 text-[#f6cf92] check-mark"
                         fill="none"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -139,7 +148,7 @@ export default function LoginPage() {
                         <path d="M5 13l4 4L19 7"></path>
                       </svg>
                     </div>
-                    <p className="text-[#4A1A11] text-lg font-medium" style={{ fontFamily: 'Playfair Display' }}>
+                    <p className="text-[#4a1a11] text-lg font-medium" style={{ fontFamily: 'Playfair Display' }}>
                       {feature.text}
                     </p>
                   </div>
@@ -149,7 +158,7 @@ export default function LoginPage() {
 
             {/* Right Side - Login Form */}
             <div className="slide-right">
-              <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl p-8 md:p-10">
+              <div className="bg-[#fdf5e9]/95 backdrop-blur-sm border border-[#4a1a11]/15 rounded-3xl shadow-[0_20px_48px_-12px_rgba(74,26,17,0.22)] p-7 sm:p-8 md:p-10">
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* General Error */}
                   {errors.general && (
@@ -160,7 +169,7 @@ export default function LoginPage() {
 
                   {/* Email */}
                   <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-[#4D5557] mb-2">
+                    <label htmlFor="email" className="block text-sm font-semibold text-[#4a1a11] mb-2">
                       Email Address
                     </label>
                     <input
@@ -170,14 +179,14 @@ export default function LoginPage() {
                       value={formData.email}
                       onChange={handleInputChange}
                       placeholder="Enter your email"
-                      className="w-full px-5 py-4 border border-[#f6d992] text-black rounded-xl focus:ring-2 focus:ring-[#4D5557] focus:border-transparent outline-none transition duration-300 bg-white"
+                      className="w-full px-5 py-3.5 border border-[#4a1a11]/20 text-[#2c2c2c] rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300 bg-white"
                     />
                     {errors.email && <p className="text-red-500 text-xs mt-2">{errors.email}</p>}
                   </div>
 
                   {/* Password */}
                   <div className="relative">
-                    <label htmlFor="password" className="block text-sm font-medium text-[#4D5557] mb-2">
+                    <label htmlFor="password" className="block text-sm font-semibold text-[#4a1a11] mb-2">
                       Password
                     </label>
                     <div className="relative">
@@ -188,12 +197,12 @@ export default function LoginPage() {
                         value={formData.password}
                         onChange={handleInputChange}
                         placeholder="Enter your password"
-                        className="w-full px-5 py-4 pr-20 text-black border border-[#f6d992] rounded-xl focus:ring-2 focus:ring-[#4D5557] focus:border-transparent outline-none transition duration-300 bg-white"
+                        className="w-full px-5 py-3.5 pr-20 text-[#2c2c2c] border border-[#4a1a11]/20 rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300 bg-white"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(prev => !prev)}
-                        className="absolute right-4 top-1/2 transform -translate-y-1/2 text-sm text-[#4D5557] hover:text-[#32120b] font-medium"
+                        className="absolute right-4 top-1/2 transform -translate-y-1/2 text-sm text-[#541b0c] hover:text-[#32120b] font-semibold cursor-pointer"
                       >
                         {showPassword ? 'Hide' : 'Show'}
                       </button>
@@ -210,9 +219,9 @@ export default function LoginPage() {
                         name="rememberMe"
                         checked={formData.rememberMe}
                         onChange={handleInputChange}
-                        className="h-4 w-4 text-[#4D5557] focus:ring-[#4D5557] border-[#f6d992] rounded"
+                        className="h-4 w-4 accent-[#541b0c] border-[#4a1a11]/30 rounded"
                       />
-                      <label htmlFor="rememberMe" className="ml-3 text-sm text-[#4A1A11]" style={{ fontFamily: 'Playfair Display' }}>
+                      <label htmlFor="rememberMe" className="ml-3 text-sm text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                         Remember me
                       </label>
                     </div>
@@ -222,8 +231,8 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full px-6 py-4 text-lg font-semibold text-white bg-[#4D5557] hover:bg-[#32120b] rounded-full shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-8"
-                    style={{ fontFamily: 'Playfair Display', fontWeight: "400" }}
+                    className="w-full px-6 py-4 text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.45),0_4px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-6 cursor-pointer"
+                    style={{ fontFamily: 'Playfair Display' }}
                   >
                     {isLoading ? (
                       <div className="flex items-center justify-center">
@@ -235,11 +244,11 @@ export default function LoginPage() {
                 </form>
 
                 {/* Sign Up Link */}
-                <p className="text-[#4A1A11] mt-6 text-center" style={{ fontFamily: 'Playfair Display' }}>
+                <p className="text-[#4a1a11] mt-6 text-center" style={{ fontFamily: 'Playfair Display' }}>
                   Don&apos;t have an account?{' '}
                   <button
                     onClick={handleSignUpClick}
-                    className="text-[#4D5557] font-semibold hover:underline transition duration-300"
+                    className="text-[#541b0c] font-bold hover:underline transition duration-300 cursor-pointer"
                   >
                     Sign Up
                   </button>
@@ -316,5 +325,19 @@ export default function LoginPage() {
         }
       `}</style>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gradient-to-b from-[#f6cf92] via-[#fbe8cb] to-[#fdf5e9] flex items-center justify-center">
+          <p className="text-[#4a1a11] text-lg font-medium">Loading...</p>
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

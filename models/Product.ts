@@ -10,6 +10,8 @@ const productSchema = new Schema(
     priceDrop: { type: Number, default: 0 },        // discount amount or percentage
     imageUrls: [{ type: String }],                  // multiple product images
     fields: [{ type: String }],                               // ✅ array of strings
+    isArchived: { type: Boolean, default: false },
+    archivedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

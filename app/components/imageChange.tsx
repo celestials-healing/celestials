@@ -1,5 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react';
+import WaveBackdrop from './WaveBackdrop';
+import Reveal from './Reveal';
 
 export default function WhyCelestialsSection() {
  const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -46,25 +48,38 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const currentImage = hoveredIndex !== null ? hoveredIndex : activeIndex;
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-white to-[#f6cf92] py-12 md:py-20 overflow-hidden">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-10 md:top-20 left-0 w-40 h-40 md:w-72 md:h-72 bg-[#ffd7a8] opacity-15 rounded-full blur-3xl" />
-      <div className="absolute bottom-10 md:bottom-20 right-0 w-48 h-48 md:w-96 md:h-96 bg-[#f6d992] opacity-15 rounded-full blur-3xl" />
+    <div className="relative min-h-screen bg-gradient-to-b from-[#fdf5e9] via-[#fbe8cb] to-[#f6cf92] pt-16 md:pt-24 pb-28 sm:pb-32 overflow-hidden">
+      <WaveBackdrop variant="flowA" bottomColor="#f6cf92" />
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-8 md:mb-16 animate-fadeIn">
-          <h2 
-            className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-bold text-[#4D5557] mb-4 md:mb-6 px-4"
-            style={{ fontFamily: 'Playfair Display, serif' }}
-          >
-            Why <span className="bg-gradient-to-r from-[#6a7577] to-[#4D5557] bg-clip-text text-transparent">Celestials?</span>
-          </h2>
-          <p className="text-base sm:text-lg lg:text-xl text-[#4A1A11] max-w-3xl mx-auto leading-relaxed px-4">
-            Our holistic programs and mindful practices drive transformation within your spiritual journey, 
-            creating a meaningful impact for your life path.
-          </p>
-        </div>
+        <Reveal variant="fadeUp">
+          {/* Centered Lotus Ornament */}
+          <div className="flex items-center justify-center gap-4 w-full max-w-md mx-auto mb-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+            <svg viewBox="0 0 64 36" className="h-7 w-12 shrink-0 text-[#cf985c]">
+              <path d="M32 3 C28 12, 27 21, 32 30 C37 21, 36 12, 32 3 Z" fill="currentColor" />
+              <path d="M21 8 C20 17, 23 25, 30 31 C29 22, 26 14, 21 8 Z" fill="currentColor" fillOpacity="0.85" />
+              <path d="M43 8 C38 14, 35 22, 34 31 C41 25, 44 17, 43 8 Z" fill="currentColor" fillOpacity="0.85" />
+              <path d="M12 16 C15 24, 21 29, 29 32 C24 24, 19 19, 12 16 Z" fill="currentColor" fillOpacity="0.7" />
+              <path d="M52 16 C45 19, 40 24, 35 32 C43 29, 49 24, 52 16 Z" fill="currentColor" fillOpacity="0.7" />
+            </svg>
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+          </div>
+
+          {/* Header */}
+          <div className="text-center mb-10 md:mb-16">
+            <h2 
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[#4a1a11] mb-4 md:mb-5 px-4 tracking-tight"
+              style={{ fontFamily: 'Playfair Display, serif' }}
+            >
+              Why <span className="italic text-[#541b0c]">Celestials?</span>
+            </h2>
+            <p className="text-base sm:text-lg lg:text-xl text-[#4a1a11]/90 max-w-3xl mx-auto leading-relaxed px-4">
+              Our holistic programs and mindful practices drive transformation within your spiritual journey, 
+              creating a meaningful impact for your life path.
+            </p>
+          </div>
+        </Reveal>
 
         {/* Mobile Layout - Stacked Cards with Images */}
         <div className="lg:hidden space-y-6 max-w-lg mx-auto">
@@ -129,8 +144,8 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
                 onClick={() => setActiveIndex(index)}
                 className={`transition-all duration-500 rounded-full ${
                   activeIndex === index
-                    ? 'w-8 h-2 bg-gradient-to-r from-[#32120b] to-[#4a1e16]'
-                    : 'w-2 h-2 bg-[#4D5557]/30'
+                    ? 'w-8 h-2 bg-[#541b0c]'
+                    : 'w-2 h-2 bg-[#4a1a11]/30'
                 }`}
                 aria-label={`Go to ${features[index].title}`}
               />
@@ -141,8 +156,8 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
         {/* Desktop Layout - Original Two Column */}
         <div className="hidden lg:grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
           {/* Left Side - Image Container */}
-          <div className="relative h-[650px] lg:h-[750px]">
-            <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl">
+          <Reveal variant="fadeLeft" className="relative h-[620px] lg:h-[700px]">
+            <div className="relative w-full h-full rounded-3xl overflow-hidden border-2 border-[#f6cf92]/75 shadow-[0_22px_48px_-12px_rgba(74,26,17,0.28)]">
               {features.map((feature, index) => (
                 <div
                   key={index}
@@ -157,7 +172,7 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
                     alt={feature.title}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#4D5557]/30 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#4a1a11]/25 to-transparent" />
                 </div>
               ))}
               
@@ -165,40 +180,32 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
                 className="absolute -bottom-10 -right-10 w-32 h-32 opacity-20"
                 style={{ animation: 'rotateSlow 40s linear infinite' }}
               >
-                <div className="w-full h-full bg-[#4D5557] rounded-full blur-xl" />
+                <div className="w-full h-full bg-[#f6cf92] rounded-full blur-xl" />
               </div>
             </div>
-          </div>
+          </Reveal>
 
           {/* Right Side - Feature Cards */}
-          <div className="space-y-3 max-w-[650px]">
+          <Reveal variant="fadeRight" delay={120} className="space-y-3.5 max-w-[650px]">
             {features.map((feature, index) => (
               <div
                 key={index}
                 onMouseEnter={() => setHoveredIndex(index)}
                 onMouseLeave={() => setHoveredIndex(null)}
-                className={`relative p-4 rounded-2xl cursor-pointer transition-all duration-500 transform ${
+                className={`relative p-5 rounded-2xl cursor-pointer transition-all duration-500 transform ${
                   (hoveredIndex === index || (hoveredIndex === null && activeIndex === index))
-                    ? 'bg-gradient-to-r from-[#32120b] to-[#4a1e16] shadow-2xl scale-105 -translate-x-2'
-                    : 'bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-xl'
+                    ? 'bg-gradient-to-r from-[#541b0c] to-[#3d1308] shadow-[0_16px_34px_-10px_rgba(74,26,17,0.4)] -translate-x-2 border border-[#f6cf92]/40'
+                    : 'bg-[#fdf5e9]/90 backdrop-blur-sm border border-[#4a1a11]/12 shadow-md hover:shadow-lg'
                 }`}
                 style={{
                   animation: `fadeInUp ${0.5 + index * 0.2}s ease-out both`
                 }}
               >
-                <div 
-                  className={`absolute left-0 top-0 bottom-0 w-1 rounded-r-full transition-all duration-500 ${
-                    (hoveredIndex === index || (hoveredIndex === null && activeIndex === index))
-                      ? 'bg-[#f6cf92] opacity-100'
-                      : 'bg-[#4D5557] opacity-0'
-                  }`}
-                />
-
                 <h3 
-                  className={`text-lg font-bold mb-3 transition-colors duration-500 ${
+                  className={`text-lg font-bold mb-2 transition-colors duration-500 ${
                     (hoveredIndex === index || (hoveredIndex === null && activeIndex === index))
                       ? 'text-[#f6cf92]'
-                      : 'text-[#4D5557]'
+                      : 'text-[#4a1a11]'
                   }`}
                   style={{ fontFamily: 'Playfair Display, serif' }}
                 >
@@ -208,23 +215,23 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
                 <p 
                   className={`text-sm leading-relaxed transition-colors duration-500 ${
                     (hoveredIndex === index || (hoveredIndex === null && activeIndex === index))
-                      ? 'text-white/90'
-                      : 'text-[#4A1A11]'
+                      ? 'text-[#fdf5e9]/90'
+                      : 'text-[#4a1a11]/85'
                   }`}
                 >
                   {feature.description}
                 </p>
 
                 <div 
-                  className={`absolute top-8 right-8 w-3 h-3 rounded-full transition-all duration-500 ${
+                  className={`absolute top-6 right-6 w-2.5 h-2.5 rounded-full transition-all duration-500 ${
                     (hoveredIndex === index || (hoveredIndex === null && activeIndex === index))
                       ? 'bg-[#f6cf92] scale-100'
-                      : 'bg-[#4D5557]/20 scale-0'
+                      : 'bg-[#4a1a11]/20 scale-0'
                   }`}
                 />
               </div>
             ))}
-          </div>
+          </Reveal>
         </div>
       </div>
 

@@ -1,6 +1,8 @@
 "use client"
 // import { useState} from 'react';
 import { Play } from 'lucide-react';
+import WaveBackdrop from './WaveBackdrop';
+import Reveal from './Reveal';
 
 // Video player component that supports YouTube and Google Drive links
 const VideoPlayer = ({ videoUrl }: { videoUrl: string }) => {
@@ -25,7 +27,7 @@ const VideoPlayer = ({ videoUrl }: { videoUrl: string }) => {
   };
 
   return (
-    <div className="w-full h-full bg-gradient-to-br from-[#4D5557] via-[#5d6769] to-[#6a7577] rounded-3xl overflow-hidden shadow-2xl">
+    <div className="w-full h-full bg-gradient-to-br from-[#541b0c] via-[#4a1708] to-[#38150e] rounded-3xl overflow-hidden border-2 border-[#f6cf92]/45 shadow-[0_20px_48px_-12px_rgba(74,26,17,0.35)]">
       {videoUrl ? (
         <iframe
           src={getVideoSource()}
@@ -38,10 +40,10 @@ const VideoPlayer = ({ videoUrl }: { videoUrl: string }) => {
       ) : (
         <div className="flex items-center justify-center w-full h-full">
           <div className="flex flex-col items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-white flex items-center justify-center shadow-lg">
-              <Play className="text-[#4D5557] w-10 h-10 fill-[#4D5557]" />
+            <div className="w-20 h-20 rounded-full bg-[#fdf5e9] flex items-center justify-center shadow-lg border border-[#f6cf92]">
+              <Play className="text-[#541b0c] w-9 h-9 fill-[#541b0c] ml-1" />
             </div>
-            <p className="text-white text-lg opacity-75" style={{ fontFamily: 'Playfair Display' }}>
+            <p className="text-[#fdf5e9]/85 text-lg italic" style={{ fontFamily: 'Playfair Display' }}>
               Video will appear here
             </p>
           </div>
@@ -73,34 +75,47 @@ export default function WellnessLandingPage() {
   // }, []);
 
 
-  
-  return (
-    <div className="relative min-h-screen bg-gradient-to-b from-white to-[#f6cf92] py-20 px-6 overflow-hidden">
-      {/* Animated Mandala Background - continues journey from offerings section */}
-     
 
+  return (
+    <div className="relative min-h-screen bg-gradient-to-b from-[#fdf5e9] via-[#fbe8cb] to-[#fbe8cb] pt-16 pb-28 sm:pb-32 px-6 overflow-hidden">
+      <WaveBackdrop variant="flowA" bottomColor="#fbe8cb" />
       <div className="max-w-7xl mx-auto relative z-10">
-        {/* Text Section */}
-        <div className="text-center mb-16">
-          <h1 
-            className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[#4D5557] mb-6" 
-            style={{ fontFamily: 'Playfair Display', fontWeight: '700' }}
-          >
-            Embrace Your Journey to Inner Peace
-          </h1>
-          <p className="text-lg sm:text-xl text-[#4A1A11] max-w-4xl mx-auto leading-relaxed">
-            Welcome to a sanctuary of spirituality and devotion. Here, you can explore 
-            paths to tranquility through our offerings in Reiki, astrology, tarot, and 
-            yoga.
-          </p>
-        </div>
+        <Reveal variant="fadeUp">
+          {/* Centered Lotus Divider */}
+          <div className="flex items-center justify-center gap-4 w-full max-w-md mx-auto mb-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+            <svg viewBox="0 0 64 36" className="h-7 w-12 shrink-0 text-[#cf985c]">
+              <path d="M32 3 C28 12, 27 21, 32 30 C37 21, 36 12, 32 3 Z" fill="currentColor" />
+              <path d="M21 8 C20 17, 23 25, 30 31 C29 22, 26 14, 21 8 Z" fill="currentColor" fillOpacity="0.85" />
+              <path d="M43 8 C38 14, 35 22, 34 31 C41 25, 44 17, 43 8 Z" fill="currentColor" fillOpacity="0.85" />
+              <path d="M12 16 C15 24, 21 29, 29 32 C24 24, 19 19, 12 16 Z" fill="currentColor" fillOpacity="0.7" />
+              <path d="M52 16 C45 19, 40 24, 35 32 C43 29, 49 24, 52 16 Z" fill="currentColor" fillOpacity="0.7" />
+            </svg>
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+          </div>
+
+          {/* Text Section */}
+          <div className="text-center mb-14">
+            <h1
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold italic text-[#4a1a11] mb-5 tracking-tight"
+              style={{ fontFamily: 'Playfair Display' }}
+            >
+              Embrace Your Journey to Inner Peace
+            </h1>
+            <p className="text-base sm:text-lg lg:text-xl text-[#4a1a11]/90 max-w-3xl mx-auto leading-relaxed">
+              Welcome to a sanctuary of spirituality and devotion. Here, you can explore 
+              paths to tranquility through our offerings in Reiki, astrology, tarot, and 
+              yoga.
+            </p>
+          </div>
+        </Reveal>
 
         {/* Video Section */}
-        <div className="w-full max-w-6xl mx-auto">
-          <div className="aspect-video">
+        <Reveal variant="scaleIn" delay={140} className="w-full max-w-5xl mx-auto">
+          <div className="aspect-video rounded-3xl p-2 bg-[#f6cf92]/35 border border-[#4a1a11]/15 shadow-[0_18px_40px_-10px_rgba(74,26,17,0.2)]">
             <VideoPlayer videoUrl={"https://youtu.be/BrACkUh7sA0"} />
           </div>
-        </div>
+        </Reveal>
       </div>
     </div>
   );

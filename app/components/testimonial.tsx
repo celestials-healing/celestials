@@ -1,75 +1,21 @@
 'use client'
 import type { NextPage } from "next";
 import Head from "next/head";
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FancyTestimonialsSlider from "./testimonialcourosel";
 import { StaticImageData } from "next/image";
 
-const createStaticImageData = (src: string): StaticImageData => {
-  return {
-    src,
-    height: 56,
-    width: 56,
-    blurDataURL: '',
-    blurWidth: 0,
-    blurHeight: 0,
-  };
-};
-
-const testimonialImage = createStaticImageData('/image.png');
-
-interface ContactMessage {
-  _id: string;
-  name: string;
-  email: string;
-  message: string;
-  status: 'new' | 'read' | 'replied';
-  approved: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface Testimonial {
+interface TestimonialItem {
   img: StaticImageData;
   quote: string;
   name: string;
   role: string;
 }
 
+// Retired component: must not fetch /api/Contact or expose customer emails publicly.
 const Testimonial: NextPage = () => {
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const testimonials: TestimonialItem[] = [];
   const router = useRouter();
-
-  useEffect(() => {
-    fetchApprovedMessages();
-  }, []);
-
-  const fetchApprovedMessages = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch('/api/Contact?approved=true');
-      const data = await response.json();
-
-      if (data.success && Array.isArray(data.data)) {
-        const formattedTestimonials: Testimonial[] = data.data.map(
-          (message: ContactMessage) => ({
-            img: testimonialImage,
-            quote: message.message,
-            name: message.name,
-            role: message.email,
-          })
-        );
-        setTestimonials(formattedTestimonials);
-      }
-    } catch (error) {
-      console.error('Error fetching testimonials:', error);
-      setTestimonials([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-white to-[#f6cf92] overflow-hidden">
@@ -87,11 +33,7 @@ const Testimonial: NextPage = () => {
         style={{ fontFamily: "'CelestialFont', Petrona, serif" }}
       >
         <div className="w-full flex flex-col items-center">
-          {isLoading ? (
-            <div className="text-center">
-              <p className="text-[#4D5557] text-lg">Loading testimonials...</p>
-            </div>
-          ) : testimonials.length > 0 ? (
+          {testimonials.length > 0 ? (
             <FancyTestimonialsSlider testimonials={testimonials} />
           ) : (
             <div className="text-center">

@@ -3,7 +3,6 @@ export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
   user?: T;
-  token?: string;
   errors?: Array<{ field: string; message: string }>;
 }
 
@@ -13,7 +12,7 @@ export interface SignupData {
   email: string;
   password: string;
   confirmPassword: string;
-  subscribeNewsletter: boolean;
+  subscribeNewsletter?: boolean;
 }
 
 export interface LoginData {
@@ -27,6 +26,7 @@ export interface User {
   lastName: string;
   email: string;
   isVerified: boolean;
+  isAdmin?: boolean;
 }
 
 class ApiClient {
@@ -51,30 +51,14 @@ class ApiClient {
       ...options,
     };
 
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('auth-token');
-      if (token) {
-        config.headers = {
-          ...(config.headers as Record<string, string>),
-          Authorization: `Bearer ${token}`,
-        };
-      }
-    }
-
     try {
       const response = await fetch(url, config);
       const data = await response.json();
-
-      // Store token if provided
-      if (data.token && typeof window !== 'undefined') {
-        localStorage.setItem('auth-token', data.token);
-      }
 
       return {
         success: data.success,
         message: data.message,
         user: data.user as T | undefined,
-        token: data.token,
         errors: data.errors,
       };
     } catch (error) {
@@ -116,16 +100,11 @@ class ApiClient {
   }
 
   async getCurrentUser(): Promise<ApiResponse<User>> {
-    return this.request<User>('/auth/me');
+    return this.request<User>('/auth/me', { cache: 'no-store' });
   }
 
   async refreshToken(): Promise<ApiResponse<User>> {
     return this.request<User>('/auth/refresh', { method: 'POST' });
-  }
-
-  isAuthenticated(): boolean {
-    if (typeof window === 'undefined') return false;
-    return !!localStorage.getItem('auth-token');
   }
 
   clearAuth(): void {
@@ -134,10 +113,12 @@ class ApiClient {
     }
   }
 
-  // Helper method to get stored token
-  getToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('auth-token');
+  // Helper method to build headers for cookie-authenticated browser calls
+  getAuthHeaders(includeJsonContentType = false): Record<string, string> {
+    if (includeJsonContentType) {
+      return { 'Content-Type': 'application/json' };
+    }
+    return {};
   }
 }
 

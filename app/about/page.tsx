@@ -13,7 +13,6 @@ import Header from '../components/header';
 // import ProductCarousel from '../components/offerings';
 import FAQs from '../components/faq';
 // import ContactForm from '../components/contactform';
-// import NewsletterSubscription from '../components/newsletter';
 // import Header2 from '../components/header2';
 import WellnessLandingPage2 from '../components/video2';
 
@@ -39,8 +38,6 @@ export default function Home() {
       {/* <Testimonial />
       <Layout3 /> */}
        <FAQs />  
-      
-       {/* <NewsletterSubscription />  */}
      
     </div>
   );

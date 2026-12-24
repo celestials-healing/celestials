@@ -1,6 +1,8 @@
 'use client'
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import WaveBackdrop from './WaveBackdrop';
+import Reveal from './Reveal';
 
 export default function TestimonialsPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -93,32 +95,30 @@ export default function TestimonialsPage() {
 
 
   return (
-    <div className="relative h-[500px] bg-gradient-to-b from-[#f6cf92] to-white">
-      {/* Background Orbs */}
-      
-
-      <div className="container mx-auto px-6 lg:px-12 py-20 relative z-10">
+    <div className="relative pt-14 md:pt-18 pb-28 sm:pb-32 bg-gradient-to-b from-[#fdf5e9] via-[#fbe8cb] to-[#fbe8cb] overflow-hidden">
+      <WaveBackdrop variant="flowA" bottomColor="#fbe8cb" />
+      <div className="container mx-auto px-6 lg:px-12 relative z-10">
         {/* Carousel Container */}
-        <div className="relative max-w-7xl mx-auto">
+        <Reveal variant="scaleIn" className="relative max-w-7xl mx-auto">
           {/* Navigation Arrows */}
           <button
             onClick={goToPrevious}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-20 bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110"
+            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 md:-translate-x-4 z-20 bg-[#541b0c] text-white hover:bg-[#38150e] p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110 cursor-pointer"
             aria-label="Previous testimonials"
           >
-            <ChevronLeft className="w-6 h-6 text-[#4a1e16]" />
+            <ChevronLeft className="w-5 h-5" />
           </button>
 
           <button
             onClick={goToNext}
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-20 bg-white/90 hover:bg-white p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110"
+            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 md:translate-x-4 z-20 bg-[#541b0c] text-white hover:bg-[#38150e] p-3 rounded-full shadow-lg transition-all duration-300 hover:scale-110 cursor-pointer"
             aria-label="Next testimonials"
           >
-            <ChevronRight className="w-6 h-6 text-[#4a1e16]" />
+            <ChevronRight className="w-5 h-5" />
           </button>
 
           {/* Carousel Track */}
-          <div className="overflow-hidden">
+          <div className="overflow-hidden px-2">
             <div 
               className="flex transition-transform duration-500 ease-out gap-8"
               style={{ 
@@ -131,13 +131,14 @@ export default function TestimonialsPage() {
                   className="flex-shrink-0"
                   style={{ width: `calc(${100 / visibleCards}% - ${(visibleCards - 1) * 2}rem / ${visibleCards})` }}
                 >
-                  <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow duration-300 h-full">
+                  <div className="bg-[#fdf5e9]/95 backdrop-blur-sm border border-[#4a1a11]/12 rounded-2xl p-8 shadow-[0_12px_28px_-10px_rgba(74,26,17,0.14)] hover:shadow-xl transition-shadow duration-300 h-full flex flex-col justify-between">
+                    <div>
                     {/* Star Rating */}
                     <div className="flex gap-1 mb-4">
                       {[...Array(testimonial.rating)].map((_, i) => (
                         <svg 
                           key={i}
-                          className="w-5 h-5 fill-[#4a1e16]" 
+                          className="w-5 h-5 fill-[#cf985c]" 
                           viewBox="0 0 20 20"
                         >
                           <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
@@ -146,19 +147,20 @@ export default function TestimonialsPage() {
                     </div>
 
                     {/* Testimonial Text */}
-                    <p className="text-[#4A1A11] leading-relaxed mb-6">
+                    <p className="text-[#4a1a11]/90 leading-relaxed mb-6">
                       &ldquo;{testimonial.text}&rdquo;
                     </p>
+                    </div>
 
                     {/* Author Info */}
-                    <div className="border-t border-[#4D5557]/20 pt-4">
+                    <div className="border-t border-[#4a1a11]/12 pt-4">
                       <p 
-                        className="font-semibold text-[#4D5557] text-lg"
+                        className="font-semibold italic text-[#4a1a11] text-lg"
                         style={{ fontFamily: 'Playfair Display' }}
                       >
                         {testimonial.name}
                       </p>
-                      <p className="text-[#4A1A11] text-sm">
+                      <p className="text-[#4a1a11]/75 text-sm">
                         {testimonial.location}
                       </p>
                     </div>
@@ -174,16 +176,16 @@ export default function TestimonialsPage() {
               <button
                 key={index}
                 onClick={() => goToSlide(index)}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
                   currentIndex === index 
-                    ? 'bg-[#4a1e16] w-8' 
-                    : 'bg-[#4a1e16]/30 hover:bg-[#4a1e16]/50'
+                    ? 'bg-[#541b0c] w-8' 
+                    : 'bg-[#4a1a11]/30 hover:bg-[#4a1a11]/55'
                 }`}
                 aria-label={`Go to slide ${index + 1}`}
               />
             ))}
           </div>
-        </div>
+        </Reveal>
       </div>
     </div>
   );

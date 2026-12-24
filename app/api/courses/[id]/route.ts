@@ -1,23 +1,48 @@
 import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongodb';
 import Course from '@/models/Course';
+import { requireAdmin } from '@/lib/auth';
+import {
+  handleDeleteCourse,
+  handleUpdateCourse,
+} from '@/lib/catalogue-handlers';
 import type { NextRequest } from 'next/server';
 
-export async function GET(req: NextRequest) {
+type RouteContext = { params: Promise<{ id: string }> };
+
+async function resolveItemId(req: NextRequest, context?: RouteContext): Promise<string | undefined> {
+  const paramId = context ? (await context.params)?.id : undefined;
+  return paramId ?? req.nextUrl.pathname.split('/').pop();
+}
+
+export async function GET(req: NextRequest): Promise<NextResponse>;
+export async function GET(req: NextRequest, context: RouteContext): Promise<NextResponse>;
+export async function GET(req: NextRequest, context?: RouteContext): Promise<NextResponse> {
   try {
-    await connectToDatabase();
+    const includeArchived =
+      req.nextUrl.searchParams.get('includeArchived') === 'true';
 
-    // Extract the dynamic `id` from the URL
-    const url = new URL(req.url);
-    const id = url.pathname.split('/').pop(); // Assumes URL ends in the id
-
-    if (!id) {
-      return NextResponse.json({ error: 'Missing course ID' }, { status: 400 });
+    if (includeArchived) {
+      const auth = await requireAdmin(req);
+      if (!auth.authorized) {
+        return auth.response;
+      }
     }
 
-    const course = await Course.findById(id);
+    const id = await resolveItemId(req, context);
 
-    if (!course) {
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Invalid course ID' }, { status: 400 });
+    }
+
+    await connectToDatabase();
+
+    const course = await Course.findById(id)
+      .select('-__v')
+      .lean<{ isArchived?: boolean } | null>();
+
+    if (!course || (!includeArchived && course.isArchived === true)) {
       return NextResponse.json({ error: 'Course not found' }, { status: 404 });
     }
 
@@ -26,4 +51,18 @@ export async function GET(req: NextRequest) {
     console.error('Error fetching course:', error);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
+}
+
+export async function PATCH(req: NextRequest): Promise<NextResponse>;
+export async function PATCH(req: NextRequest, context: RouteContext): Promise<NextResponse>;
+export async function PATCH(req: NextRequest, context?: RouteContext): Promise<NextResponse> {
+  const id = await resolveItemId(req, context);
+  return handleUpdateCourse(req, id);
+}
+
+export async function DELETE(req: NextRequest): Promise<NextResponse>;
+export async function DELETE(req: NextRequest, context: RouteContext): Promise<NextResponse>;
+export async function DELETE(req: NextRequest, context?: RouteContext): Promise<NextResponse> {
+  const id = await resolveItemId(req, context);
+  return handleDeleteCourse(req, id);
 }

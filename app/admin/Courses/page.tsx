@@ -1,15 +1,15 @@
-import CourseSection from "./CourseSection";
-import { Product } from "../../types/product2";
+import CourseCategoriesView from "./CourseCategoriesView";
+import { requireAdminFromCookies } from "@/lib/auth";
+import { getAdminCourses } from "./data";
 
-async function getCourses(): Promise<Product[]> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/courses`, {
-    cache: "no-store",
-  });
-  const data = await res.json();
-  return data.courses;
-}
+export const dynamic = "force-dynamic";
 
-export default async function Home() {
-  const courses = await getCourses();
-  return <CourseSection products={courses} />;
+export default async function AdminCoursesPage() {
+  const auth = await requireAdminFromCookies();
+  if (!auth.authorized) {
+    return null;
+  }
+
+  const courses = await getAdminCourses();
+  return <CourseCategoriesView courses={courses} />;
 }

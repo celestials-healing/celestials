@@ -1,6 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Mail, Phone, Shield, Eye, Users, Lock, Cookie, UserCheck, RefreshCw, MessageCircle } from 'lucide-react';
+import WaveBackdrop from '../components/WaveBackdrop';
 
 export default function PrivacyPolicy() {
   const router = useRouter();
@@ -14,18 +15,14 @@ export default function PrivacyPolicy() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#f6cf92] to-white">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-0 left-0 w-32 h-32 md:w-48 lg:w-72 md:h-48 lg:h-72 bg-[#f6d992] opacity-20 rounded-full blur-3xl" />
-      <div className="absolute top-20 right-0 w-24 h-24 md:w-36 lg:w-48 md:h-36 lg:h-48 bg-[#f6d992] opacity-15 rounded-full blur-2xl" />
-      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-40 h-40 md:w-60 lg:w-80 md:h-60 lg:h-80 bg-[#f6d992] opacity-10 rounded-full blur-3xl" />
-
+    <div className="relative min-h-screen bg-gradient-to-b from-[#f6cf92] via-[#fbe8cb] to-[#fdf5e9] pb-16 sm:pb-24 overflow-hidden">
+      <WaveBackdrop variant="hero" bottomColor="#f6cf92" />
       {/* Header */}
       <div className="relative z-10 pt-8 pb-4">
         <div className="container mx-auto px-6">
           <button
             onClick={handleGoBack}
-            className="inline-flex items-center mb-6 px-4 py-2 text-[#4D5557] hover:text-[#32120b] transition-colors duration-300"
+            className="inline-flex items-center mb-6 px-4 py-2 text-[#4a1a11] hover:text-[#32120b] font-medium transition-colors duration-300 cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
             Back
@@ -33,13 +30,21 @@ export default function PrivacyPolicy() {
 
           <div className="text-center">
             <h1 
-              className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#4D5557] mb-4 fade-in-up"
+              className="text-4xl md:text-5xl lg:text-6xl font-bold italic text-[#4a1a11] mb-4 fade-in-up"
               style={{ fontFamily: 'Playfair Display' }}
             >
               Privacy Policy
             </h1>
-            <div className="w-24 h-1 bg-[#4D5557] mx-auto mb-6 fade-in-up" style={{ animationDelay: '0.2s' }} />
-            <p className="text-lg md:text-xl text-[#4A1A11] max-w-3xl mx-auto fade-in-up" style={{ animationDelay: '0.4s' }}>
+            <div className="flex items-center justify-center gap-4 max-w-xs mx-auto mb-5 fade-in-up" aria-hidden="true">
+              <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+              <svg viewBox="0 0 64 36" className="h-6 w-11 shrink-0 text-[#cf985c]">
+                <path d="M32 3 C28 12, 27 21, 32 30 C37 21, 36 12, 32 3 Z" fill="currentColor" />
+                <path d="M21 8 C20 17, 23 25, 30 31 C29 22, 26 14, 21 8 Z" fill="currentColor" fillOpacity="0.85" />
+                <path d="M43 8 C38 14, 35 22, 34 31 C41 25, 44 17, 43 8 Z" fill="currentColor" fillOpacity="0.85" />
+              </svg>
+              <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+            </div>
+            <p className="text-base sm:text-lg md:text-xl text-[#4a1a11]/90 max-w-3xl mx-auto fade-in-up" style={{ animationDelay: '0.4s' }}>
               Your privacy is important to us. Learn how we protect and handle your personal information.
             </p>
           </div>
@@ -48,12 +53,12 @@ export default function PrivacyPolicy() {
 
       {/* Main Content */}
       <div className="relative z-10 pb-16">
-        <div className="container mx-auto px-6 max-w-4xl">
-          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 md:p-12 fade-in-up" style={{ animationDelay: '0.6s' }}>
+        <div className="container mx-auto px-5 sm:px-6 max-w-4xl">
+          <div className="bg-[#fdf5e9]/95 backdrop-blur-sm border border-[#4a1a11]/15 rounded-3xl shadow-[0_20px_48px_-12px_rgba(74,26,17,0.2)] p-7 sm:p-10 md:p-12 fade-in-up" style={{ animationDelay: '0.6s' }}>
             
             {/* Effective Date */}
-            <div className="mb-8 p-4 bg-[#f6cf92]/20 rounded-2xl border-l-4 border-[#4D5557]">
-              <p className="text-sm text-[#4A1A11] font-semibold">
+            <div className="mb-8 p-4 bg-[#f6cf92]/30 rounded-2xl border-l-4 border-[#541b0c]">
+              <p className="text-sm text-[#4a1a11] font-semibold">
                 <strong>Effective Date:</strong> January 1, 2024
               </p>
             </div>
@@ -69,10 +74,10 @@ export default function PrivacyPolicy() {
             {/* Section 1: Information We Collect */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <Eye className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   1. Information We Collect
                 </h2>
               </div>
@@ -81,15 +86,15 @@ export default function PrivacyPolicy() {
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Name, email address, phone number, and other contact details.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Payment information when you make purchases (processed securely via trusted payment gateways like Razorpay).
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Information automatically collected through cookies and analytics (such as IP address, browser type, and usage patterns).
                 </li>
               </ul>
@@ -98,10 +103,10 @@ export default function PrivacyPolicy() {
             {/* Section 2: How We Use Your Information */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <UserCheck className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   2. How We Use Your Information
                 </h2>
               </div>
@@ -110,19 +115,19 @@ export default function PrivacyPolicy() {
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Process payments and deliver products/services.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Communicate with you regarding updates, offers, or support.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Improve our website and user experience.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Comply with legal and regulatory requirements.
                 </li>
               </ul>
@@ -131,10 +136,10 @@ export default function PrivacyPolicy() {
             {/* Section 3: Sharing of Information */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <Users className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   3. Sharing of Information
                 </h2>
               </div>
@@ -143,15 +148,15 @@ export default function PrivacyPolicy() {
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Payment processors (like Razorpay) to complete transactions.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Service providers who assist us in operating the website.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Legal authorities if required by law.
                 </li>
               </ul>
@@ -160,10 +165,10 @@ export default function PrivacyPolicy() {
             {/* Section 4: Data Security */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <Shield className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   4. Data Security
                 </h2>
               </div>
@@ -176,10 +181,10 @@ export default function PrivacyPolicy() {
             {/* Section 5: Your Rights */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <Lock className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   5. Your Rights
                 </h2>
               </div>
@@ -188,15 +193,15 @@ export default function PrivacyPolicy() {
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Access, update, or delete your personal information.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Opt out of receiving marketing communications.
                 </li>
                 <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#4D5557] rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
                   Contact us with any privacy-related concerns.
                 </li>
               </ul>
@@ -205,10 +210,10 @@ export default function PrivacyPolicy() {
             {/* Section 6: Cookies */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <Cookie className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   6. Cookies
                 </h2>
               </div>
@@ -220,10 +225,10 @@ export default function PrivacyPolicy() {
             {/* Section 7: Changes to Policy */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <RefreshCw className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   7. Changes to this Policy
                 </h2>
               </div>
@@ -235,10 +240,10 @@ export default function PrivacyPolicy() {
             {/* Section 8: Contact Us */}
             <section className="mb-8">
               <div className="flex items-center mb-6">
-                <div className="w-12 h-12 bg-[#4D5557] rounded-full flex items-center justify-center mr-4">
+                <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <MessageCircle className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold text-[#4D5557]" style={{ fontFamily: 'Playfair Display' }}>
+                <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   8. Contact Us
                 </h2>
               </div>
@@ -262,7 +267,7 @@ export default function PrivacyPolicy() {
                   <div className="flex items-center">
                     <Phone className="w-5 h-5 text-[#4D5557] mr-3" />
                     <span className="text-[#4A1A11]">
-                      Phone: <a href="tel:+7303089983" className="text-[#4D5557] hover:underline font-semibold">
+                      Phone: <a href="tel:+917303089983" className="text-[#4D5557] hover:underline font-semibold">
                         +91 7303089983
                       </a>
                     </span>
@@ -272,10 +277,10 @@ export default function PrivacyPolicy() {
             </section>
 
             {/* Action Buttons */}
-            <div className="text-center pt-8 border-t border-[#f6d992]">
+            <div className="text-center pt-8 border-t border-[#4a1a11]/15">
               <button
                 onClick={handleGoHome}
-                className="px-8 py-4 text-xl font-bold text-white bg-[#4D5557] hover:bg-[#32120b] rounded-full shadow-lg transition duration-300 hover:transform hover:translate-y-[-2px] hover:shadow-2xl"
+                className="px-9 py-3.5 text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.45),0_4px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 cursor-pointer"
                 style={{ fontFamily: 'Playfair Display' }}
               >
                 Return to Home

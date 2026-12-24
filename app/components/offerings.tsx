@@ -1,67 +1,49 @@
 "use client"
 import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
+import WaveBackdrop from "./WaveBackdrop";
+import Reveal from "./Reveal";
 
 
-interface ExpandableCardProps {
+interface OfferingCardProps {
   title: string;
   description: string;
+  href: string;
   isHighlighted: boolean;
 }
 
-const ExpandableCard: React.FC<ExpandableCardProps> = ({ title, description, isHighlighted }) => {
-  const [isHovered, setIsHovered] = useState(false);
-
+const OfferingCard: React.FC<OfferingCardProps> = ({
+  title,
+  description,
+  href,
+  isHighlighted,
+}) => {
   return (
-    <div
-      className={`relative transition-all duration-300 ease-in-out ${
-        isHovered ? 'z-10' : 'z-0'
-      }`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+    <Link
+      href={href}
+      className="group relative block h-full rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#4A1A11] focus:ring-offset-2"
     >
       <div
-        className={`rounded-2xl p-8 transition-all duration-300 ease-in-out ${
+        className={`h-full rounded-2xl p-8 transition-all duration-300 ease-in-out ${
           isHighlighted
-            ? 'border-2 border-[#4A1A11] bg-gradient-to-br from-[#f6cf92] to-[#f5d9a8]'
-            : 'border border-[#d4a574] bg-gradient-to-br from-white to-[#fef9f0]'
-        } ${
-          isHovered
-            ? 'shadow-2xl scale-105 -translate-y-2'
-            : 'shadow-md hover:shadow-lg'
-        }`}
+            ? 'border-2 border-[#4a1a11]/60 bg-gradient-to-br from-[#f6cf92] via-[#fae0b6] to-[#fdf5e9] shadow-[0_12px_28px_-8px_rgba(74,26,17,0.22)]'
+            : 'border border-[#4a1a11]/15 bg-[#fdf5e9]/90 backdrop-blur-sm shadow-[0_10px_24px_-8px_rgba(74,26,17,0.12)]'
+        } group-hover:z-10 group-hover:shadow-[0_18px_36px_-10px_rgba(74,26,17,0.28)] group-hover:-translate-y-1.5`}
       >
         <h2
-          className={`text-2xl font-semibold mb-4 transition-colors duration-300 ${
-            isHighlighted ? 'text-[#4A1A11]' : 'text-[#4D5557]'
-          }`}
+          className="text-2xl font-bold italic mb-3 text-[#4a1a11] transition-colors duration-300"
           style={{ fontFamily: 'Playfair Display' }}
         >
           {title}
         </h2>
+        <div className="h-[2px] w-10 rounded-full bg-[#cf985c] mb-4" aria-hidden="true" />
 
-        <div
-          className={`overflow-hidden transition-all duration-300 ease-in-out ${
-            isHovered ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
-          }`}
-        >
-          <p className="text-[#4A1A11] mb-6 leading-relaxed">{description}</p>
-        </div>
-
-        <button
-          className={`text-[#4A1A11] font-medium transition-all duration-300 flex items-center gap-2 ${
-            isHovered ? 'mt-2' : 'mt-0'
-          }`}
-          style={{ fontFamily: 'Playfair Display' }}
-        >
-          Learn more 
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-          </svg>
-        </button>
+        <p className="text-[#4a1a11]/90 leading-relaxed">{description}</p>
       </div>
-    </div>
+    </Link>
   );
 };
 
@@ -70,18 +52,21 @@ const cards = [
     title: 'Celestials Academy',
     description:
       'Learn the ancient sciences of energy, astrology, and mindfulness through certified courses and guided mentorship.',
+    href: '/courses',
     isHighlighted: true,
   },
   {
     title: 'Community',
     description:
       'Join a conscious circle of healers, learners, and seekers. Share, grow, and find support in a safe and soulful space.',
+    href: '/about',
     isHighlighted: false,
   },
   {
     title: 'Corporate',
     description:
       'Bring balance to your workplace with our wellness programs — blending mindfulness, stress healing, and energy alignment.',
+    href: '/ContactUs',
     isHighlighted: false,
   },
 ];
@@ -128,38 +113,95 @@ const Carousel = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-white to-[#f6cf92] overflow-hidden">
-      
-     
-      <div className="flex flex-col w-full min-h-screen justify-center items-center p-8 md:p-10 relative z-10">
-        <div className="min-h-[300px] flex items-center justify-center p-8 mb-12">
-          <div className="max-w-7xl w-full">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {cards.map((card, index) => (
-                <ExpandableCard
-                  key={index}
+    <div className="relative min-h-screen bg-gradient-to-b from-[#fdf5e9] via-[#fbe8cb] to-[#fae3be] overflow-hidden pb-16 sm:pb-24">
+      <WaveBackdrop variant="flowA" bottomColor="#fae3be" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        {/* Subtle mandala watermark on right */}
+        <Image
+          src="/mandala.png"
+          alt=""
+          width={460}
+          height={460}
+          className="hidden lg:block absolute top-28 -right-24 w-[460px] h-[460px] opacity-20 select-none pointer-events-none"
+        />
+
+        {/* Subtle lotus watermark bottom-right */}
+        <div className="hidden md:block absolute bottom-16 right-10 opacity-45">
+          <svg viewBox="0 0 180 96" className="h-20 w-36 text-[#cf985c]">
+            <path d="M90 8 C79 30, 76 54, 90 78 C104 54, 101 30, 90 8 Z" fill="none" stroke="currentColor" strokeWidth="2.2" />
+            <path d="M62 20 C59 42, 66 63, 85 80 C82 56, 75 36, 62 20 Z" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M118 20 C105 36, 98 56, 95 80 C114 63, 121 42, 118 20 Z" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M36 38 C42 58, 57 73, 81 82 C69 61, 55 46, 36 38 Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M144 38 C125 46, 111 61, 99 82 C123 73, 138 58, 144 38 Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+        </div>
+      </div>
+
+      <div className="flex flex-col w-full min-h-screen justify-center items-center px-5 py-14 md:px-10 md:py-16 relative z-10">
+        <div className="w-full max-w-7xl mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {cards.map((card, index) => (
+              <Reveal key={index} variant="fadeUp" delay={index * 110}>
+                <OfferingCard
                   title={card.title}
                   description={card.description}
+                  href={card.href}
                   isHighlighted={card.isHighlighted}
                 />
-              ))}
-            </div>
+              </Reveal>
+            ))}
           </div>
         </div>
 
-        <h1 className="text-6xl font-bold mb-4 text-[#4D5557] text-center" style={{
-          fontFamily: 'Playfair Display',
-          fontWeight: '700',
-        }}>Our Offerings</h1>
-        
-        <p className="mb-12 text-xl text-[#4A1A11] text-center">
-          A wide range of services are provided to help you understand yourself better and make
-          better decisions in life.
-        </p>
+        <Reveal variant="fadeUp">
+          {/* Centered Lotus Header Ornament */}
+          <div className="flex items-center justify-center gap-4 w-full max-w-md mx-auto mb-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+            <svg viewBox="0 0 64 36" className="h-7 w-12 shrink-0 text-[#cf985c]">
+              <path d="M32 3 C28 12, 27 21, 32 30 C37 21, 36 12, 32 3 Z" fill="currentColor" />
+              <path d="M21 8 C20 17, 23 25, 30 31 C29 22, 26 14, 21 8 Z" fill="currentColor" fillOpacity="0.85" />
+              <path d="M43 8 C38 14, 35 22, 34 31 C41 25, 44 17, 43 8 Z" fill="currentColor" fillOpacity="0.85" />
+              <path d="M12 16 C15 24, 21 29, 29 32 C24 24, 19 19, 12 16 Z" fill="currentColor" fillOpacity="0.7" />
+              <path d="M52 16 C45 19, 40 24, 35 32 C43 29, 49 24, 52 16 Z" fill="currentColor" fillOpacity="0.7" />
+            </svg>
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+          </div>
 
-        <div className="hidden lg:flex flex-row w-full max-w-7xl">
-          <div className="w-full md:w-4/5 relative min-h-[500px]">
-            <div className="relative w-full h-full flex justify-center items-center">
+          <h1
+            className="text-4xl sm:text-5xl md:text-6xl font-bold italic mb-3 text-[#4a1a11] text-center tracking-tight"
+            style={{ fontFamily: 'Playfair Display' }}
+          >
+            Our Offerings
+          </h1>
+
+          <p className="mb-12 text-base md:text-lg italic text-[#4a1a11]/85 text-center max-w-3xl mx-auto">
+            A wide range of services are provided to help you understand yourself better and make
+            better decisions in life.
+          </p>
+        </Reveal>
+
+        {/* Desktop Carousel */}
+        <div className="hidden lg:grid lg:grid-cols-12 lg:gap-12 items-center w-full max-w-7xl">
+          <Reveal variant="fadeLeft" className="lg:col-span-6 relative h-[500px] flex items-center justify-center">
+            {/* Curved golden arc & botanical leaf sprig behind card stack */}
+            <svg
+              viewBox="0 0 240 320"
+              className="pointer-events-none absolute left-2 top-6 h-80 w-56 text-[#cfa064]/65"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M 45 220 C 30 120, 95 40, 210 35"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path d="M 42 190 C 18 175, 16 152, 40 165 Z" fill="currentColor" fillOpacity="0.45" />
+              <path d="M 38 162 C 12 145, 14 122, 39 138 Z" fill="currentColor" fillOpacity="0.5" />
+              <path d="M 43 135 C 20 115, 24 92, 48 112 Z" fill="currentColor" fillOpacity="0.45" />
+              <path d="M 55 110 C 35 88, 42 66, 63 88 Z" fill="currentColor" fillOpacity="0.4" />
+            </svg>
+
+            <div className="relative w-full h-full flex items-center justify-center">
               {products.map((product, i) => {
                 const indexDiff = (i - activeIndex + products.length) % products.length;
 
@@ -168,109 +210,132 @@ const Carousel = () => {
                     key={i}
                     src={product.imageSrc}
                     alt={product.name}
-                    className={`absolute transition-all duration-500 ease-in-out rounded-lg shadow-lg
-                      ${indexDiff === 0 ? "w-[340px] h-[450px] left-[65%] z-30 left-1/2 transform -translate-x-1/2" : ""}
-                      ${indexDiff === 1 ? "w-[250px] h-[400px] left-[35%] z-20 brightness-75" : ""}
-                      ${indexDiff === 2 ? "w-[300px] h-[350px] left-[25%] z-10 brightness-50" : ""}
-                      ${indexDiff === 3 ? "w-[250px] h-[300px] left-[15%] z-0 brightness-30" : ""}
-                      ${indexDiff > 3 ? "hidden" : ""}
+                    onClick={() => setActiveIndex(i)}
+                    className={`absolute object-cover object-center transition-all duration-500 ease-in-out rounded-2xl cursor-pointer
+                      ${indexDiff === 0 ? "w-[350px] h-[460px] translate-x-12 z-30 brightness-100 border-2 border-[#f6cf92]/80 shadow-[0_22px_48px_-12px_rgba(74,26,17,0.34)]" : ""}
+                      ${indexDiff === 1 ? "w-[310px] h-[410px] -translate-x-14 z-20 brightness-75 border border-[#f6cf92]/50 shadow-xl" : ""}
+                      ${indexDiff === 2 ? "w-[275px] h-[365px] -translate-x-36 z-10 brightness-50 border border-[#f6cf92]/40 shadow-lg" : ""}
+                      ${indexDiff > 2 ? "hidden" : ""}
                     `}
                   />
                 );
               })}
             </div>
-          </div>
+          </Reveal>
 
-          <div className="w-full md:w-3/5 p-4 md:p-0 md:pr-8 text-left flex flex-col justify-center">
-            <h2 className="text-5xl text-[#4A1A11] font-bold mb-2" style={{
-              fontFamily: 'Playfair Display',
-              fontWeight: '700',
-            }}>{products[activeIndex].name}</h2>
-            <p className="text-gray-700 mb-8 text-lg">{products[activeIndex].description}</p>
-
-            <button
-              onClick={handleExplore}
-              className="relative px-12 py-4 text-lg font-bold text-white rounded-full shadow-2xl transition-all duration-500 transform hover:scale-110 group overflow-hidden w-fit"
+          <Reveal variant="fadeRight" delay={120} className="lg:col-span-6 pr-4 text-left flex flex-col justify-center">
+            <h2
+              className="text-5xl text-[#4a1a11] font-bold italic mb-3"
               style={{ fontFamily: 'Playfair Display' }}
-            >
-              <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#4D5557] via-[#5d6769] to-[#4D5557] group-hover:from-[#32120b] group-hover:via-[#4a1e16] group-hover:to-[#32120b] transition-all duration-500"></div>
-              <div className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-30 bg-gradient-to-r from-transparent via-white to-transparent transition-opacity duration-500"></div>
-              <span className="relative z-10 flex items-center gap-2">
-                Explore {products[activeIndex].name}
-                <svg className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile & Tablet Layout */}
-        <div className="lg:hidden w-full max-w-2xl">
-          <div className="relative mb-8">
-            <div className="flex justify-center">
-              <img
-                src={products[activeIndex].imageSrc}
-                alt={products[activeIndex].name}
-                className="w-80 h-96 md:w-96 md:h-[450px] rounded-lg shadow-lg object-cover"
-              />
-            </div>
-          </div>
-
-          <div className="text-center px-4">
-            <h2 
-              className="text-3xl md:text-4xl text-[#4A1A11] font-bold mb-4" 
-              style={{ fontFamily: 'Playfair Display', fontWeight: "700" }}
             >
               {products[activeIndex].name}
             </h2>
-            <p className="text-gray-700 text-base md:text-lg leading-relaxed mb-6">
+            <div className="h-[3px] w-16 rounded-full bg-[#cf985c] mb-5" aria-hidden="true" />
+            <p className="text-[#4a1a11]/90 mb-8 text-lg leading-relaxed max-w-xl">
               {products[activeIndex].description}
             </p>
 
             <button
               onClick={handleExplore}
-              className="relative px-10 py-4 text-lg font-bold text-white rounded-full shadow-2xl transition-all duration-500 transform hover:scale-105 group overflow-hidden w-full"
+              className="group inline-flex items-center gap-3 px-9 py-3.5 text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.45),0_4px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-6px_rgba(74,26,17,0.5),0_5px_0_0_rgba(235,193,138,0.9)] cursor-pointer w-fit"
               style={{ fontFamily: 'Playfair Display' }}
             >
-              <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#4D5557] to-[#5d6769]"></div>
-              <span className="relative z-10">Explore {products[activeIndex].name}</span>
+              <span>Explore {products[activeIndex].name}</span>
+              <svg className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
             </button>
-          </div>
-        </div>
 
-        {/* Desktop Navigation Buttons */}
-        <div className="hidden lg:flex w-full justify-center relative top-[-70px] left-[160px]">
-          <div className="flex space-x-2">
-            <button
-              onClick={prevSlide}
-              className="p-4 bg-[#4A1A11] rounded-full shadow-md text-white hover:bg-[#32120b] transition"
-            >
-              <FaChevronLeft />
-            </button>
-            <button
-              onClick={nextSlide}
-              className="p-4 bg-[#4A1A11] rounded-full shadow-md text-white hover:bg-[#32120b] transition"
-            >
-              <FaChevronRight />
-            </button>
-          </div>
-        </div>
-
-        {/* Dots Indicator for Mobile */}
-        <div className="flex justify-center mt-6 lg:hidden">
-          <div className="flex space-x-2">
-            {products.map((_, index) => (
+            {/* Desktop Navigation Buttons */}
+            <div className="mt-6 flex items-center space-x-3">
               <button
-                key={index}
-                onClick={() => setActiveIndex(index)}
-                className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                  index === activeIndex 
-                    ? 'bg-[#4A1A11] scale-125' 
-                    : 'bg-gray-400 hover:bg-gray-600'
-                }`}
-              />
-            ))}
+                type="button"
+                onClick={prevSlide}
+                aria-label="Previous offering"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#541b0c] text-white shadow-sm hover:bg-[#38150e] hover:scale-110 transition-all duration-200 cursor-pointer"
+              >
+                <FaChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label="Next offering"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#541b0c] text-white shadow-sm hover:bg-[#38150e] hover:scale-110 transition-all duration-200 cursor-pointer"
+              >
+                <FaChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </Reveal>
+        </div>
+
+        {/* Mobile & Tablet Layout */}
+        <div className="lg:hidden w-full max-w-xl">
+          <div className="relative mb-7 flex justify-center">
+            <img
+              src={products[activeIndex].imageSrc}
+              alt={products[activeIndex].name}
+              className="w-full max-w-[340px] h-[420px] rounded-2xl border-2 border-[#f6cf92]/80 shadow-[0_18px_36px_-10px_rgba(74,26,17,0.28)] object-cover object-center"
+            />
+          </div>
+
+          <div className="text-center px-2">
+            <h2
+              className="text-3xl md:text-4xl text-[#4a1a11] font-bold italic mb-2.5"
+              style={{ fontFamily: 'Playfair Display' }}
+            >
+              {products[activeIndex].name}
+            </h2>
+            <div className="h-[3px] w-14 rounded-full bg-[#cf985c] mx-auto mb-4" aria-hidden="true" />
+            <p className="text-[#4a1a11]/90 text-base md:text-lg leading-relaxed mb-7">
+              {products[activeIndex].description}
+            </p>
+
+            <div className="flex flex-col items-center gap-5">
+              <button
+                onClick={handleExplore}
+                className="group inline-flex items-center justify-center gap-3 px-9 py-3.5 text-base font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.45),0_4px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 cursor-pointer"
+                style={{ fontFamily: 'Playfair Display' }}
+              >
+                <span>Explore {products[activeIndex].name}</span>
+                <svg className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={prevSlide}
+                  aria-label="Previous offering"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#541b0c] text-white shadow-sm hover:bg-[#38150e] hover:scale-110 transition-all duration-200 cursor-pointer"
+                >
+                  <FaChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <div className="flex space-x-2 px-2">
+                  {products.map((_, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      aria-label={`View offering ${index + 1}`}
+                      onClick={() => setActiveIndex(index)}
+                      className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                        index === activeIndex
+                          ? 'bg-[#541b0c] scale-125'
+                          : 'bg-[#4a1a11]/30 hover:bg-[#4a1a11]/55'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={nextSlide}
+                  aria-label="Next offering"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#541b0c] text-white shadow-sm hover:bg-[#38150e] hover:scale-110 transition-all duration-200 cursor-pointer"
+                >
+                  <FaChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

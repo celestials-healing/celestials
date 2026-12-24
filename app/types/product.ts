@@ -8,4 +8,6 @@ export type Product = {
   imageUrls: string[];
   price: number;
   fields?: string[];
+  isArchived?: boolean;
+  archivedAt?: string | null;
 };

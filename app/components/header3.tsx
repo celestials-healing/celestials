@@ -1,6 +1,7 @@
 // app/page.tsx
 import Image from 'next/image';
 import { Inter } from 'next/font/google';
+import WaveBackdrop from './WaveBackdrop';
 
 // Initialize the font
 const inter = Inter({ subsets: ['latin'] });
@@ -12,35 +13,49 @@ export const metadata = {
 
 export default function Header3() {
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#f6cf92] to-white overflow-hidden">
-      <div className={`w-full min-h-screen ${inter.className}`}>
-        <main className="flex flex-col lg:flex-row items-center justify-between text-[#4D5557]">
+    <div className="relative min-h-screen bg-gradient-to-br from-[#f6cf92] via-[#fbe8cb] to-[#fdf5e9] pb-20 sm:pb-24 overflow-hidden">
+      <WaveBackdrop variant="hero" bottomColor="#fdf5e9" />
+      <div className={`relative z-10 w-full min-h-screen ${inter.className}`}>
+        <main className="flex flex-col lg:flex-row items-center justify-between text-[#4a1a11] max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16 gap-10">
 
           {/* Left Content */}
-          <div className="w-full lg:w-3/5 pr-0 lg:pr-12 mb-8 lg:mb-0 px-8 lg:px-16 max-w-7xl mx-auto">
+          <div className="w-full lg:w-1/2 text-center lg:text-left animate-celestial-fade-left">
             <h1
-              className="text-5xl sm:text-6xl lg:text-7xl font-bold text-[#4D5557] leading-tight"
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[#4a1a11] leading-tight tracking-tight"
               style={{ fontFamily: 'Playfair Display' }}
             >
               Reiki – The Gift of{' '}
-              <span className="bg-gradient-to-r from-[#6a7577] to-[#4D5557] bg-clip-text text-transparent">
+              <span className="italic text-[#541b0c]">
                 Presence
               </span>
             </h1>
 
-            <p className="text-xl lg:text-2xl text-[#4A1A11] leading-relaxed max-w-2xl font-light mt-6">
-              Wherever you are, soft light surrounds you. Offering space to breathe, to heal & to simply be held gently in caring hands.
+            {/* Lotus Ornament Divider */}
+            <div className="flex items-center gap-4 max-w-xs sm:max-w-md mx-auto lg:mx-0 my-5" aria-hidden="true">
+              <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+              <svg viewBox="0 0 64 36" className="h-6 w-11 shrink-0 text-[#cf985c]">
+                <path d="M32 3 C28 12, 27 21, 32 30 C37 21, 36 12, 32 3 Z" fill="currentColor" />
+                <path d="M21 8 C20 17, 23 25, 30 31 C29 22, 26 14, 21 8 Z" fill="currentColor" fillOpacity="0.85" />
+                <path d="M43 8 C38 14, 35 22, 34 31 C41 25, 44 17, 43 8 Z" fill="currentColor" fillOpacity="0.85" />
+                <path d="M12 16 C15 24, 21 29, 29 32 C24 24, 19 19, 12 16 Z" fill="currentColor" fillOpacity="0.7" />
+                <path d="M52 16 C45 19, 40 24, 35 32 C43 29, 49 24, 52 16 Z" fill="currentColor" fillOpacity="0.7" />
+              </svg>
+              <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
+            </div>
+
+            <p className="text-base sm:text-lg lg:text-xl text-[#4a1a11]/90 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+              Wherever you are, soft light surrounds you. Offering space to breathe, to heal &amp; to simply be held gently in caring hands.
             </p>
-             <div className="flex flex-col sm:flex-row gap-4 pt-4">
+             <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4 pt-7">
               <button 
-                className="px-10 py-4 text-lg font-semibold text-white bg-gradient-to-r from-[#32120b] to-[#4a1e16] hover:from-[#4D5557] hover:to-[#5d6769] rounded-full shadow-xl transition-all duration-300 transform hover:scale-105"
+                className="px-8 py-3.5 text-base sm:text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.42),0_3px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                 style={{ fontFamily: 'Playfair Display' }}
               >
                 Feel it Today
               </button>
               
               <button 
-                className="px-10 py-4 text-lg font-semibold text-[#4D5557] bg-white/80 hover:bg-white border-2 border-[#4D5557] rounded-full shadow-lg transition-all duration-300 transform hover:scale-105"
+                className="px-8 py-3.5 text-base sm:text-lg font-semibold text-[#4a1a11] bg-[#fdf5e9]/90 hover:bg-[#fdf5e9] border border-[#4a1a11]/30 rounded-full shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                 style={{ fontFamily: 'Playfair Display' }}
               >
                 Get Yourself Healed Today
@@ -49,14 +64,17 @@ export default function Header3() {
           </div>
 
           {/* Right Image */}
-          <div className="w-full lg:w-3/5 relative h-[60vh] lg:h-screen">
-            <Image
-              src="/image(1).jpg"
-              alt="Meditation setup with Buddha statue, sage bundle, singing bowl, and crystals"
-              fill
-              className="object-cover"
-              priority
-            />
+          <div className="w-full lg:w-1/2 flex justify-center animate-celestial-fade-right">
+            <div className="w-full max-w-[340px] sm:max-w-[380px] lg:max-w-[420px] rounded-3xl overflow-hidden border-2 border-[#f6cf92]/75 shadow-[0_22px_48px_-12px_rgba(74,26,17,0.28)] transition-transform duration-500 hover:-translate-y-1">
+              <Image
+                src="/image(1).jpg"
+                alt="Reiki healing session with singing bowl"
+                width={5333}
+                height={8000}
+                className="w-full h-auto block"
+                priority
+              />
+            </div>
           </div>
 
         </main>
