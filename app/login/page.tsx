@@ -1,5 +1,6 @@
 'use client'
 import { Suspense, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/lib/AuthContext';
@@ -21,6 +22,10 @@ function LoginPageContent() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
+  const [resendError, setResendError] = useState('');
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -28,6 +33,12 @@ function LoginPageContent() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+
+    if (name === 'email' && pendingVerificationEmail) {
+      setPendingVerificationEmail('');
+      setResendMessage('');
+      setResendError('');
+    }
     
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
@@ -56,6 +67,9 @@ function LoginPageContent() {
     if (!validateForm()) return;
 
     setIsLoading(true);
+    setPendingVerificationEmail('');
+    setResendMessage('');
+    setResendError('');
     try {
       const response = await apiClient.login(formData);
       
@@ -70,6 +84,9 @@ function LoginPageContent() {
         if (!errorMap.general && (!response.errors || response.errors.length === 0)) {
           errorMap.general = response.message || 'Invalid credentials';
         }
+        if (response.code === 'EMAIL_NOT_VERIFIED') {
+          setPendingVerificationEmail(formData.email.trim().toLowerCase());
+        }
         setErrors(errorMap);
       }
     } catch (error) {
@@ -77,6 +94,33 @@ function LoginPageContent() {
       setErrors({ general: 'Something went wrong. Please try again.' });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!pendingVerificationEmail || isResending) return;
+    setIsResending(true);
+    setResendMessage('');
+    setResendError('');
+
+    try {
+      const res = await apiClient.resendVerification(pendingVerificationEmail);
+      if (res.success) {
+        setResendMessage(
+          res.message ||
+            'If an eligible unverified account exists for that email, verification instructions have been sent.'
+        );
+      } else {
+        setResendError(
+          res.errors?.[0]?.message ||
+            res.message ||
+            'Unable to send verification email right now.'
+        );
+      }
+    } catch {
+      setResendError('Unable to resend verification email right now.');
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -162,8 +206,30 @@ function LoginPageContent() {
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* General Error */}
                   {errors.general && (
-                    <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded-xl">
-                      {errors.general}
+                    <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded-xl space-y-2.5 text-sm">
+                      <p>{errors.general}</p>
+                      {pendingVerificationEmail && (
+                        <div className="pt-1 space-y-2">
+                          <button
+                            type="button"
+                            onClick={handleResendVerification}
+                            disabled={isResending}
+                            className="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#541b0c] hover:bg-[#3d1308] rounded-full transition disabled:opacity-50 cursor-pointer"
+                          >
+                            {isResending ? 'Sending Link...' : 'Resend Verification Email'}
+                          </button>
+                          {resendMessage && (
+                            <p className="text-xs text-green-800 bg-green-50 border border-green-300 rounded-lg px-3 py-2" role="status">
+                              {resendMessage}
+                            </p>
+                          )}
+                          {resendError && (
+                            <p className="text-xs text-red-800 bg-red-100/70 border border-red-300 rounded-lg px-3 py-2" role="alert">
+                              {resendError}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -252,6 +318,14 @@ function LoginPageContent() {
                   >
                     Sign Up
                   </button>
+                </p>
+                <p className="text-sm text-[#4a1a11] mt-3 text-center">
+                  <Link
+                    href="/forgot-password"
+                    className="text-[#541b0c] font-semibold hover:underline transition duration-300"
+                  >
+                    Forgot password?
+                  </Link>
                 </p>
               </div>
             </div>

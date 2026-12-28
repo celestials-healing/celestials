@@ -26,7 +26,7 @@ interface RazorpayOptions {
   order_id: string;
   handler: (response: RazorpayResponse) => void;
   modal?: { ondismiss?: () => void };
-  prefill: { name: string; email: string; contact: string };
+  prefill: { name: string; email: string; contact?: string };
   notes?: Record<string, string | number | boolean>;
   theme?: { color: string };
 }
@@ -90,6 +90,12 @@ const CheckoutButton: React.FC<CheckoutButtonProps> = ({ itemType, itemId }) => 
       return;
     }
 
+    const razorpayPublicKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
+    if (!razorpayPublicKey) {
+      alert("Payment checkout is currently unavailable. Please contact support.");
+      return;
+    }
+
     submittingRef.current = true;
 
     try {
@@ -143,7 +149,7 @@ const CheckoutButton: React.FC<CheckoutButtonProps> = ({ itemType, itemId }) => 
       const verifiedOrderCurrency = orderData.currency;
 
       const options: RazorpayOptions = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!,
+        key: razorpayPublicKey,
         amount: verifiedOrderAmount,
         currency: verifiedOrderCurrency,
         name: "Celestial Healing",
@@ -184,7 +190,6 @@ const CheckoutButton: React.FC<CheckoutButtonProps> = ({ itemType, itemId }) => 
         prefill: {
           name: `${user.firstName} ${user.lastName}`,
           email: user.email,
-          contact: "7303089983", // you can store phone in user if available
         },
         theme: { color: "#3399cc" },
       };

@@ -22,14 +22,12 @@ export default function FancyTestimonialsSlider({
   const autorotateTiming: number = 7000;
 
   useEffect(() => {
-    if (!autorotate) return;
+    if (!autorotate || testimonials.length <= 1) return;
     const interval = setInterval(() => {
-      setActive(
-        active + 1 === testimonials.length ? 0 : (active) => active + 1,
-      );
+      setActive((prev) => (prev + 1 >= testimonials.length ? 0 : prev + 1));
     }, autorotateTiming);
     return () => clearInterval(interval);
-  }, [active, autorotate]);
+  }, [autorotate, testimonials.length]);
 
   const heightFix = () => {
     if (testimonialsRef.current && testimonialsRef.current.parentElement)

@@ -149,6 +149,7 @@ describe('Razorpay webhook & event idempotency (isolated MongoDB)', () => {
     overrides: Partial<RazorpayVerifyDependencies> = {}
   ): Partial<RazorpayVerifyDependencies> {
     return {
+      enforceVerifyRateLimit: async () => null,
       getUserFromRequest: async () => ({
         userId: USER_ID,
         email: 'alice@example.com',

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { withAuthNoStoreHeaders } from './auth';
 import { connectToDatabase } from './mongodb';
 import {
   settleVerifiedRazorpayPayment,
@@ -179,6 +180,13 @@ function extractEntityIdentifiers(payload: Record<string, unknown>): {
  * and delegates successful payments to settleVerifiedRazorpayPayment without browser cookies.
  */
 export async function handleRazorpayWebhook(
+  req: NextRequest,
+  overrides: Partial<RazorpayWebhookDependencies> = {}
+): Promise<NextResponse> {
+  return withAuthNoStoreHeaders(await handleRazorpayWebhookInner(req, overrides));
+}
+
+async function handleRazorpayWebhookInner(
   req: NextRequest,
   overrides: Partial<RazorpayWebhookDependencies> = {}
 ): Promise<NextResponse> {

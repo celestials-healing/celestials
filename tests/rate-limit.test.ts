@@ -149,7 +149,6 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
       )
     );
     assert.equal(signupUserRes.status, 201);
-    userCookies = extractCookieMap(signupUserRes);
 
     const signupUser2Res = await signupPOST(
       jsonReq(
@@ -166,7 +165,6 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
       )
     );
     assert.equal(signupUser2Res.status, 201);
-    user2Cookies = extractCookieMap(signupUser2Res);
 
     const signupAdminRes = await signupPOST(
       jsonReq(
@@ -183,7 +181,51 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
       )
     );
     assert.equal(signupAdminRes.status, 201);
-    adminCookies = extractCookieMap(signupAdminRes);
+
+    await UserModel.updateMany(
+      {
+        email: {
+          $in: ['user1-rl@example.com', 'user2-rl@example.com', 'admin-rl@example.com'],
+        },
+      },
+      {
+        $set: { isVerified: true },
+        $unset: { requiresEmailVerification: 1, verificationTokenHash: 1, verificationTokenExpiresAt: 1 },
+      }
+    );
+
+    const loginUser1Res = await loginPOST(
+      jsonReq(
+        'http://localhost:3000/api/auth/login',
+        'POST',
+        { email: 'user1-rl@example.com', password: 'Password123!' },
+        { headers: { 'x-forwarded-for': '198.51.100.1' } }
+      )
+    );
+    assert.equal(loginUser1Res.status, 200);
+    userCookies = extractCookieMap(loginUser1Res);
+
+    const loginUser2Res = await loginPOST(
+      jsonReq(
+        'http://localhost:3000/api/auth/login',
+        'POST',
+        { email: 'user2-rl@example.com', password: 'Password123!' },
+        { headers: { 'x-forwarded-for': '198.51.100.2' } }
+      )
+    );
+    assert.equal(loginUser2Res.status, 200);
+    user2Cookies = extractCookieMap(loginUser2Res);
+
+    const loginAdminRes = await loginPOST(
+      jsonReq(
+        'http://localhost:3000/api/auth/login',
+        'POST',
+        { email: 'admin-rl@example.com', password: 'AdminPassword123!' },
+        { headers: { 'x-forwarded-for': '198.51.100.3' } }
+      )
+    );
+    assert.equal(loginAdminRes.status, 200);
+    adminCookies = extractCookieMap(loginAdminRes);
   });
 
   after(async () => {

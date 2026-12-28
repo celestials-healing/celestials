@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import Product from "@/models/Product";
 import { connectToDatabase } from "@/lib/mongodb";
 import { parsePaginationParams } from "@/lib/pagination";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, withAuthNoStoreHeaders } from "@/lib/auth";
+import { sanitizeErrorForLog } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
       Product.countDocuments(filter),
     ]);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       products,
       pagination: {
@@ -46,8 +47,9 @@ export async function GET(request: NextRequest) {
         totalPages: Math.ceil(totalCount / limit),
       },
     });
+    return includeArchived ? withAuthNoStoreHeaders(response) : response;
   } catch (error) {
-    console.error("Error fetching products:", error);
+    console.error("Error fetching products:", sanitizeErrorForLog(error, { omitMessage: true }));
     return NextResponse.json(
       { success: false, message: "Failed to fetch products" },
       { status: 500 }

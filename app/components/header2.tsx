@@ -168,8 +168,8 @@ export default function ModernHero() {
             </div>
 
             <p className="text-base lg:text-lg text-[#4a1a11]/90 leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Reconnect with your true self through Reiki, Astrology, and Yoga. 
-              Experience the harmony of energy, stars, and body to find peace and balance 
+              Reconnect with your true self through Reiki, Astrology, and Yoga.
+              Experience the harmony of energy, stars, and body to find peace and balance
               in your life&apos;s journey.
             </p>
 
@@ -185,41 +185,41 @@ export default function ModernHero() {
             </div>
           </div>
 
-   {/* Right Side - Images with rotating mandala behind */}
-<div
-  className="relative flex items-center justify-center"
-  style={{ animation: 'fadeInRight 1s ease-out both' }}
->
-  <div className="relative w-full flex items-center justify-center">
-    {/* Rotating Mandala Background - stays centered behind the girl and rotates in place */}
-    <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
-      <img
-        src="/mandala.png"
-        alt="Mandala"
-        className="h-[320px] w-[320px] max-w-[88vw] max-h-[88vw] sm:h-[460px] sm:w-[460px] lg:h-[640px] lg:w-[640px] opacity-65 select-none"
-        style={{
-          animation: 'rotateSlow 60s linear infinite',
-          willChange: 'transform',
-        }}
-      />
-    </div>
+          {/* Right Side - Images with rotating mandala behind */}
+          <div
+            className="relative flex items-center justify-center"
+            style={{ animation: 'fadeInRight 1s ease-out both' }}
+          >
+            <div className="relative w-full flex items-center justify-center">
+              {/* Rotating Mandala Background - stays centered behind the girl and rotates in place */}
+              <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
+                <img
+                  src="/mandala.png"
+                  alt="Mandala"
+                  className="h-[320px] w-[320px] max-w-[88vw] max-h-[88vw] sm:h-[460px] sm:w-[460px] lg:h-[640px] lg:w-[640px] opacity-65 select-none"
+                  style={{
+                    animation: 'rotateSlow 60s linear infinite',
+                    willChange: 'transform',
+                  }}
+                />
+              </div>
 
-    {/* Main Woman Image with subtle warm ambient shadow */}
-    <div
-      className="pointer-events-none absolute bottom-4 z-0 h-8 w-52 sm:h-10 sm:w-64 rounded-full bg-[#4a1a11]/20 blur-xl lg:w-80"
-      aria-hidden="true"
-    />
-    <img
-      src="/women3.png"
-      alt="Spiritual Healing"
-      className="relative z-10 w-[280px] sm:w-[380px] lg:w-[560px] max-w-full h-auto drop-shadow-[0_18px_28px_rgba(74,26,17,0.18)]"
-      style={{
-        animation: 'gentleFloat 4s ease-in-out infinite',
-        willChange: 'transform',
-      }}
-    />
-  </div>
-</div>
+              {/* Main Woman Image with subtle warm ambient shadow */}
+              <div
+                className="pointer-events-none absolute bottom-4 z-0 h-8 w-52 sm:h-10 sm:w-64 rounded-full bg-[#4a1a11]/20 blur-xl lg:w-80"
+                aria-hidden="true"
+              />
+              <img
+                src="/women3.png"
+                alt="Spiritual Healing"
+                className="relative z-10 w-[280px] sm:w-[380px] lg:w-[560px] max-w-full h-auto drop-shadow-[0_18px_28px_rgba(74,26,17,0.18)]"
+                style={{
+                  animation: 'gentleFloat 4s ease-in-out infinite',
+                  willChange: 'transform',
+                }}
+              />
+            </div>
+          </div>
         </div>
       </div>
 

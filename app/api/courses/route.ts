@@ -1,6 +1,7 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { parsePaginationParams } from "@/lib/pagination";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, withAuthNoStoreHeaders } from "@/lib/auth";
+import { sanitizeErrorForLog } from "@/lib/validation";
 import Course from "@/models/Course";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
       Course.countDocuments(filter),
     ]);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       courses,
       pagination: {
         page,
@@ -45,8 +46,9 @@ export async function GET(request: NextRequest) {
         totalPages: Math.ceil(totalCount / limit),
       },
     });
+    return includeArchived ? withAuthNoStoreHeaders(response) : response;
   } catch (error) {
-    console.error("Error fetching courses:", error);
+    console.error("Error fetching courses:", sanitizeErrorForLog(error, { omitMessage: true }));
     return NextResponse.json({ error: "Failed to load courses" }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin, type AdminAuthResult } from './auth';
+import { requireAdmin, withAuthNoStoreHeaders, type AdminAuthResult } from './auth';
 import { connectToDatabase } from './mongodb';
+import { sanitizeErrorForLog } from './validation';
 import Payment from '@/models/Payment';
 import {
   ANALYTICS_TIMEZONE,
@@ -69,6 +70,13 @@ export async function handleGetAdminAnalytics(
   req: NextRequest,
   overrides: Partial<AdminAnalyticsDependencies> = {}
 ): Promise<NextResponse> {
+  return withAuthNoStoreHeaders(await handleGetAdminAnalyticsInner(req, overrides));
+}
+
+async function handleGetAdminAnalyticsInner(
+  req: NextRequest,
+  overrides: Partial<AdminAnalyticsDependencies> = {}
+): Promise<NextResponse> {
   const deps: AdminAnalyticsDependencies = { ...defaultDeps, ...overrides };
 
   try {
@@ -97,7 +105,10 @@ export async function handleGetAdminAnalytics(
       { status: 200 }
     );
   } catch (error) {
-    console.error('Admin analytics fetch error:', error);
+    console.error(
+      'Admin analytics fetch error:',
+      sanitizeErrorForLog(error, { omitMessage: true })
+    );
     return NextResponse.json(
       { success: false, message: 'Server error while loading analytics' },
       { status: 500 }

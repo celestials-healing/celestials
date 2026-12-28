@@ -103,8 +103,8 @@ export default function WellnessLandingPage() {
               Embrace Your Journey to Inner Peace
             </h1>
             <p className="text-base sm:text-lg lg:text-xl text-[#4a1a11]/90 max-w-3xl mx-auto leading-relaxed">
-              Welcome to a sanctuary of spirituality and devotion. Here, you can explore 
-              paths to tranquility through our offerings in Reiki, astrology, tarot, and 
+              Welcome to a sanctuary of spirituality and devotion. Here, you can explore
+              paths to tranquility through our offerings in Reiki, astrology, tarot, and
               yoga.
             </p>
           </div>

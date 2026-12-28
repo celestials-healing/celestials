@@ -71,7 +71,7 @@ export default function ConfirmDialog({
           onCancel();
         }
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-[#4a1a11]/20 bg-white p-0 text-[#2c2c2c] shadow-2xl backdrop:bg-black/50"
+      className="pointer-events-auto m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-[#4a1a11]/20 bg-white p-0 text-[#2c2c2c] shadow-2xl backdrop:bg-black/50"
     >
       <div className="p-6">
         <h3 id={titleId} className="text-lg font-bold text-[#2c2c2c]">

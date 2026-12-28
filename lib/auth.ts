@@ -172,11 +172,6 @@ export function verifyRefreshToken(token: string): JWTPayload | null {
   return verifyToken(token, 'refresh');
 }
 
-// Generate verification token
-export function generateVerificationToken(): string {
-  return crypto.randomBytes(32).toString('hex');
-}
-
 export function extractBearerOrCookieToken(request: NextRequest): string | undefined {
   const authHeader = request.headers.get('authorization');
   if (authHeader && /^Bearer\s+/i.test(authHeader)) {
@@ -323,9 +318,11 @@ export async function requireAdmin(request: NextRequest): Promise<AdminAuthResul
   if (!result.authorized) {
     return {
       authorized: false,
-      response: NextResponse.json(
-        { success: false, message: result.message },
-        { status: result.status }
+      response: withAuthNoStoreHeaders(
+        NextResponse.json(
+          { success: false, message: result.message },
+          { status: result.status }
+        )
       ),
     };
   }

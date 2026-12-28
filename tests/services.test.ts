@@ -387,7 +387,7 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
     });
     assert.ok(safeFilter.category instanceof RegExp);
     assert.ok(safeFilter.subcategory instanceof RegExp);
-    assert.equal(safeFilter.isActive, true);
+    assert.deepEqual(safeFilter.isActive, { $ne: false });
     assert.equal(safeFilter.$or?.length, 4);
 
     const root = process.cwd();

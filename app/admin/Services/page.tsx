@@ -33,6 +33,7 @@ import {
   type AdminServicesQueryState,
   type ServiceCategoryOption,
   type ServiceItem,
+  type ServiceStatusFilter,
   type ServicesPagination,
   type ServicesSummary,
 } from '@/lib/services-shared';
@@ -203,7 +204,9 @@ export default function AdminServicesPage() {
     }
   };
 
-  const hasActiveSearchOrFilter = Boolean(query.search || query.category || query.subcategory);
+  const hasActiveSearchOrFilter = Boolean(
+    query.search || query.category || query.subcategory || query.status !== 'all'
+  );
 
   return (
     <AdminShell pageTitle="Services">
@@ -320,6 +323,30 @@ export default function AdminServicesPage() {
               selectedSubcategory={query.subcategory}
               onSelectFilter={handleSelectFilter}
             />
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="services-status-filter" className="sr-only">
+                Filter by status
+              </label>
+              <select
+                id="services-status-filter"
+                value={query.status}
+                onChange={(e) => {
+                  const nextStatus = e.target.value as ServiceStatusFilter;
+                  setQuery((prev) => ({
+                    ...prev,
+                    status: nextStatus,
+                    page: 1,
+                  }));
+                }}
+                aria-label="Filter by status"
+                className="rounded-lg border border-[#4a1a11]/25 bg-white px-3 py-2.5 text-sm font-medium text-[#2c2c2c] focus:border-[#541b0c] focus:outline-none focus:ring-2 focus:ring-[#541b0c]/15"
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="inactive">Inactive Only</option>
+              </select>
+            </div>
           </div>
 
           {/* Feedback Banners */}
@@ -385,10 +412,18 @@ export default function AdminServicesPage() {
                     Clear search
                   </button>
                 )}
-                {query.category && (
+                {(query.category || query.status !== 'all') && (
                   <button
                     type="button"
-                    onClick={() => handleSelectFilter('', '')}
+                    onClick={() =>
+                      setQuery((prev) => ({
+                        ...prev,
+                        category: '',
+                        subcategory: '',
+                        status: 'all',
+                        page: 1,
+                      }))
+                    }
                     className="rounded-lg border border-[#4a1a11]/20 bg-white px-4 py-2 text-xs font-semibold text-[#2c2c2c] hover:bg-[#fdf3e3]"
                   >
                     Clear filters

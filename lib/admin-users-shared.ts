@@ -27,6 +27,8 @@ export interface AdminUserRow {
   isAdmin: boolean;
   accountType: AdminAccountType;
   isVerified: boolean;
+  verifiedAt?: string;
+  verificationPending?: boolean;
   subscribeNewsletter: boolean;
   lastLogin?: string;
   createdAt: string;

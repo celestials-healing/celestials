@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import Contact from '@/models/Contact';
 import { validateContactData } from '@/lib/Contact';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, withAuthNoStoreHeaders } from '@/lib/auth';
 import { enforceCsrfProtection } from '@/lib/csrf';
 import { parseJsonObjectBody, sanitizeErrorForLog } from '@/lib/validation';
 import {
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error: unknown) {
-    console.error('Contact form submission error:', sanitizeErrorForLog(error));
+    console.error('Contact form submission error:', sanitizeErrorForLog(error, { omitMessage: true }));
 
     return NextResponse.json(
       {
@@ -104,6 +104,10 @@ export async function POST(request: NextRequest) {
 
 // GET endpoint for admin to retrieve messages
 export async function GET(request: NextRequest) {
+  return withAuthNoStoreHeaders(await handleContactGet(request));
+}
+
+async function handleContactGet(request: NextRequest) {
   try {
     const auth = await requireAdmin(request);
     if (!auth.authorized) {

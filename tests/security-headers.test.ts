@@ -25,8 +25,17 @@ describe('Batch 5E — Browser Security Headers & CSP configuration', () => {
 
     try {
       const rules = await nextConfig.headers!();
-      assert.equal(rules.length, 1);
+      assert.equal(rules.length, 4);
       assert.equal(rules[0].source, '/:path*');
+      assert.equal(rules[1].source, '/verify-email');
+      assert.equal(rules[2].source, '/forgot-password');
+      assert.equal(rules[3].source, '/reset-password');
+      for (const idx of [1, 2, 3]) {
+        const sensitiveMap = toHeaderMap(rules[idx].headers);
+        assert.equal(sensitiveMap['Referrer-Policy'], 'no-referrer');
+        assert.match(sensitiveMap['Cache-Control'] || '', /no-store/i);
+        assert.equal(sensitiveMap['X-Robots-Tag'], 'noindex, nofollow');
+      }
 
       const map = toHeaderMap(rules[0].headers);
       assert.equal(map['X-Frame-Options'], 'DENY');
@@ -74,7 +83,7 @@ describe('Batch 5E — Browser Security Headers & CSP configuration', () => {
 
     try {
       const rules = await nextConfig.headers!();
-      assert.equal(rules.length, 2);
+      assert.equal(rules.length, 5);
 
       // Baseline rule (safe for HTTP production local checks)
       assert.equal(rules[0].source, '/:path*');
@@ -106,6 +115,17 @@ describe('Batch 5E — Browser Security Headers & CSP configuration', () => {
       assert.ok(httpsCsp.includes('upgrade-insecure-requests'));
       assert.equal(httpsCsp.includes('unsafe-eval'), false);
       assert.equal(httpsCsp.includes('*'), false);
+
+      // /verify-email, /forgot-password, and /reset-password sensitive-route override rules applied last
+      assert.equal(rules[2].source, '/verify-email');
+      assert.equal(rules[3].source, '/forgot-password');
+      assert.equal(rules[4].source, '/reset-password');
+      for (const idx of [2, 3, 4]) {
+        const sensitiveMap = toHeaderMap(rules[idx].headers);
+        assert.equal(sensitiveMap['Referrer-Policy'], 'no-referrer');
+        assert.match(sensitiveMap['Cache-Control'] || '', /no-store/i);
+        assert.equal(sensitiveMap['X-Robots-Tag'], 'noindex, nofollow');
+      }
     } finally {
       if (originalEnv === undefined) {
         delete envBag.NODE_ENV;

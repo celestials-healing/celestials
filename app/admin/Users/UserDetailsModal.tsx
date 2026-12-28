@@ -21,6 +21,7 @@ import FormModal from '../_components/FormModal';
 interface UserDetailsModalProps {
   userId: string | null;
   previewUser?: AdminUserRow | null;
+  refreshSignal?: number;
   onClose: () => void;
 }
 
@@ -44,6 +45,7 @@ export function AccountTypeBadge({ accountType }: { accountType: AdminUserRow['a
 export default function UserDetailsModal({
   userId,
   previewUser,
+  refreshSignal = 0,
   onClose,
 }: UserDetailsModalProps) {
   const [detail, setDetail] = useState<AdminUserDetail | null>(null);
@@ -110,7 +112,7 @@ export default function UserDetailsModal({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [userId, reloadNonce]);
+  }, [userId, reloadNonce, refreshSignal]);
 
   const activeUser = detail && detail.id === userId ? detail : null;
   const headerName = activeUser
@@ -185,17 +187,31 @@ export default function UserDetailsModal({
               <div className="text-xs font-semibold uppercase tracking-wide text-[#4D5557]">
                 Verification Status
               </div>
-              <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
                 {activeUser.isVerified ? (
-                  <span className="inline-flex items-center gap-1.5 text-green-700">
-                    <CheckCircle className="w-4 h-4" />
-                    Verified
-                  </span>
+                  <>
+                    <span className="inline-flex items-center gap-1.5 text-green-700">
+                      <CheckCircle className="w-4 h-4" />
+                      Verified
+                    </span>
+                    {activeUser.verifiedAt && (
+                      <span className="text-xs font-normal text-[#4D5557]">
+                        Verified on {new Date(activeUser.verifiedAt).toLocaleString()}
+                      </span>
+                    )}
+                  </>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-amber-700">
-                    <XCircle className="w-4 h-4" />
-                    Unverified
-                  </span>
+                  <>
+                    <span className="inline-flex items-center gap-1.5 text-amber-700">
+                      <XCircle className="w-4 h-4" />
+                      Unverified
+                    </span>
+                    {activeUser.verificationPending && (
+                      <span className="text-xs font-normal text-[#4D5557]">
+                        Awaiting email link verification
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
             </div>

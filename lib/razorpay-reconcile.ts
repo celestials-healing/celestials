@@ -1,6 +1,6 @@
 import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin, type AdminAuthResult } from './auth';
+import { requireAdmin, withAuthNoStoreHeaders, type AdminAuthResult } from './auth';
 import { enforceCsrfProtection } from './csrf';
 import { connectToDatabase } from './mongodb';
 import {
@@ -335,6 +335,13 @@ export async function reconcilePendingPaymentOrders(
  * Admin-authenticated POST handler for triggering bounded batch payment reconciliation.
  */
 export async function handleAdminReconcilePayments(
+  req: NextRequest,
+  overrides: Partial<ReconcileDependencies> = {}
+): Promise<NextResponse> {
+  return withAuthNoStoreHeaders(await handleAdminReconcilePaymentsInner(req, overrides));
+}
+
+async function handleAdminReconcilePaymentsInner(
   req: NextRequest,
   overrides: Partial<ReconcileDependencies> = {}
 ): Promise<NextResponse> {

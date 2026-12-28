@@ -2,7 +2,11 @@
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
+  code?: string;
+  status?: number;
   user?: T;
+  verificationEmailSent?: boolean;
+  requiresVerification?: boolean;
   errors?: Array<{ field: string; message: string }>;
 }
 
@@ -13,6 +17,7 @@ export interface SignupData {
   password: string;
   confirmPassword: string;
   subscribeNewsletter?: boolean;
+  redirectTo?: string;
 }
 
 export interface LoginData {
@@ -58,13 +63,22 @@ class ApiClient {
       return {
         success: data.success,
         message: data.message,
+        ...(typeof data.code === 'string' ? { code: data.code } : {}),
+        status: response.status,
         user: data.user as T | undefined,
+        ...(typeof data.verificationEmailSent === 'boolean'
+          ? { verificationEmailSent: data.verificationEmailSent }
+          : {}),
+        ...(typeof data.requiresVerification === 'boolean'
+          ? { requiresVerification: data.requiresVerification }
+          : {}),
         errors: data.errors,
       };
     } catch (error) {
       console.error('API Client Error:', error);
       return {
         success: false,
+        status: 0,
         message: 'Network error occurred',
         errors: [{ field: 'network', message: 'Failed to connect to server' }],
       };
@@ -105,6 +119,44 @@ class ApiClient {
 
   async refreshToken(): Promise<ApiResponse<User>> {
     return this.request<User>('/auth/refresh', { method: 'POST' });
+  }
+
+  async verifyEmail(token: string): Promise<ApiResponse<null>> {
+    return this.request<null>('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    });
+  }
+
+  async resendVerification(
+    email: string,
+    redirectTo?: string
+  ): Promise<ApiResponse<null>> {
+    return this.request<null>('/auth/resend-verification', {
+      method: 'POST',
+      body: JSON.stringify({
+        email,
+        ...(redirectTo ? { redirectTo } : {}),
+      }),
+    });
+  }
+
+  async forgotPassword(email: string): Promise<ApiResponse<null>> {
+    return this.request<null>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(data: {
+    token: string;
+    password: string;
+    confirmPassword: string;
+  }): Promise<ApiResponse<null>> {
+    return this.request<null>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 
   clearAuth(): void {

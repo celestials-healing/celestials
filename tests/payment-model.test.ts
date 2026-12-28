@@ -244,6 +244,7 @@ describe('Payment & PaymentOrder models + isolated MongoDB settlement integrity'
     const makeVerifyDeps = (
       overrides: Partial<RazorpayVerifyDependencies> = {}
     ): Partial<RazorpayVerifyDependencies> => ({
+      enforceVerifyRateLimit: async () => null,
       getUserFromRequest: async () => ({
         userId: USER_ID,
         email: 'alice@example.com',

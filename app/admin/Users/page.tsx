@@ -59,6 +59,7 @@ export default function AdminUsersPage() {
   const [isFetching, setIsFetching] = useState(false);
   const [error, setError] = useState('');
   const [refreshNonce, setRefreshNonce] = useState(0);
+  const [syncGeneration, setSyncGeneration] = useState(0);
 
   const [tracker] = useState(() => new AdminUsersRequestTracker());
   const mountedRef = useRef(true);
@@ -157,6 +158,7 @@ export default function AdminUsersPage() {
           if (isValidAdminUsersSummary(data.summary)) {
             setSummary(data.summary);
           }
+          setSyncGeneration((gen) => gen + 1);
           setError('');
         } else {
           setError(data.message || data.error || 'Failed to fetch users data');
@@ -631,15 +633,29 @@ export default function AdminUsersPage() {
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {user.isVerified ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700">
-                              <CheckCircle className="w-4 h-4 shrink-0" />
-                              Verified
-                            </span>
+                            <div className="flex flex-col">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700">
+                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                Verified
+                              </span>
+                              {user.verifiedAt && (
+                                <span className="text-[11px] text-[#494949] mt-0.5">
+                                  {new Date(user.verifiedAt).toLocaleDateString()}
+                                </span>
+                              )}
+                            </div>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
-                              <XCircle className="w-4 h-4 shrink-0" />
-                              Unverified
-                            </span>
+                            <div className="flex flex-col">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                                <XCircle className="w-4 h-4 shrink-0" />
+                                Unverified
+                              </span>
+                              {user.verificationPending && (
+                                <span className="text-[11px] text-[#494949] mt-0.5">
+                                  Pending email link
+                                </span>
+                              )}
+                            </div>
                           )}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-xs text-[#494949]">
@@ -719,6 +735,7 @@ export default function AdminUsersPage() {
       <UserDetailsModal
         userId={selectedUser?.id ?? null}
         previewUser={selectedUser}
+        refreshSignal={syncGeneration}
         onClose={() => setSelectedUser(null)}
       />
     </AdminShell>

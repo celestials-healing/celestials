@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import Contact from '@/models/Contact';
 import mongoose from 'mongoose';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, withAuthNoStoreHeaders } from '@/lib/auth';
 import { enforceCsrfProtection } from '@/lib/csrf';
 import { parseJsonObjectBody, sanitizeErrorForLog } from '@/lib/validation';
 
@@ -15,6 +15,13 @@ interface UpdateData {
 
 // PATCH - Update contact message (approve/unapprove or status)
 export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  return withAuthNoStoreHeaders(await handleContactPatch(request, context));
+}
+
+async function handleContactPatch(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -106,7 +113,7 @@ export async function PATCH(
       { status: 200 }
     );
   } catch (error: unknown) {
-    console.error('Update contact error:', sanitizeErrorForLog(error));
+    console.error('Update contact error:', sanitizeErrorForLog(error, { omitMessage: true }));
     return NextResponse.json(
       { success: false, message: 'Failed to update message' },
       { status: 500 }
@@ -116,6 +123,13 @@ export async function PATCH(
 
 // DELETE - Delete contact message
 export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  return withAuthNoStoreHeaders(await handleContactDelete(request, context));
+}
+
+async function handleContactDelete(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
@@ -155,7 +169,7 @@ export async function DELETE(
       { status: 200 }
     );
   } catch (error: unknown) {
-    console.error('Delete contact error:', sanitizeErrorForLog(error));
+    console.error('Delete contact error:', sanitizeErrorForLog(error, { omitMessage: true }));
     return NextResponse.json(
       { success: false, message: 'Failed to delete message' },
       { status: 500 }

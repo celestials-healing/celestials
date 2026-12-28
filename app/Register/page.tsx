@@ -1,11 +1,14 @@
 'use client'
-import { Suspense, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/lib/AuthContext';
 import {
   PASSWORD_REQUIREMENTS_HINT,
   sanitizeRedirectPath,
+  sanitizeVerificationRedirectPath,
+  validateEmailAddress,
   validatePasswordComplexity,
 } from '@/lib/password-policy';
 import WaveBackdrop from '../components/WaveBackdrop';
@@ -13,7 +16,7 @@ import WaveBackdrop from '../components/WaveBackdrop';
 function SignUpPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login } = useAuth();
+  const { isLoggedIn, refreshUser } = useAuth();
   const safeRedirect = sanitizeRedirectPath(searchParams.get('redirect'), '/');
   const [formData, setFormData] = useState({
     firstName: '',
@@ -25,7 +28,18 @@ function SignUpPageContent() {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [emailTouched, setEmailTouched] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [signupOutcome, setSignupOutcome] = useState<{
+    email: string;
+    verificationEmailSent: boolean;
+  } | null>(null);
+  const [isResending, setIsResending] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState('');
+  const [resendError, setResendError] = useState('');
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
+  const submittingRef = useRef(false);
+  const resendingRef = useRef(false);
 
   // State for toggling password visibility
   const [showPassword, setShowPassword] = useState(false);
@@ -37,11 +51,34 @@ function SignUpPageContent() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
-    
+
+    if (name === 'email') {
+      if (pendingVerificationEmail) {
+        setPendingVerificationEmail('');
+      }
+      if (emailTouched || errors.email) {
+        const emailCheck = validateEmailAddress(value);
+        setErrors(prev => ({
+          ...prev,
+          email: emailCheck.valid ? '' : emailCheck.error || 'Please enter a valid email address',
+        }));
+      }
+      return;
+    }
+
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
+  };
+
+  const handleEmailBlur = () => {
+    setEmailTouched(true);
+    const emailCheck = validateEmailAddress(formData.email);
+    setErrors(prev => ({
+      ...prev,
+      email: emailCheck.valid ? '' : emailCheck.error || 'Please enter a valid email address',
+    }));
   };
 
   const validateForm = () => {
@@ -50,10 +87,9 @@ function SignUpPageContent() {
     if (!formData.firstName.trim()) newErrors.firstName = 'First name is required';
     if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required';
 
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email';
+    const emailCheck = validateEmailAddress(formData.email);
+    if (!emailCheck.valid) {
+      newErrors.email = emailCheck.error || 'Please enter a valid email address';
     }
 
     if (!formData.password) {
@@ -84,18 +120,30 @@ function SignUpPageContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    setEmailTouched(true);
     if (!validateForm()) return;
 
+    submittingRef.current = true;
     setIsLoading(true);
+    setPendingVerificationEmail('');
+    setResendFeedback('');
+    setResendError('');
     try {
-      const response = await apiClient.signup(formData);
+      const verificationRedirect = sanitizeVerificationRedirectPath(safeRedirect, '/');
+      const response = await apiClient.signup({
+        ...formData,
+        email: formData.email.trim(),
+        ...(verificationRedirect !== '/' ? { redirectTo: verificationRedirect } : {}),
+      });
       if (response.success) {
-        if (response.user) {
-          login(response.user);
-          window.location.assign(safeRedirect);
-        } else {
-          router.push('/login');
+        if (isLoggedIn) {
+          await refreshUser().catch(() => undefined);
         }
+        setSignupOutcome({
+          email: response.user?.email || formData.email.trim().toLowerCase(),
+          verificationEmailSent: response.verificationEmailSent !== false,
+        });
       } else {
         const errorMap: Record<string, string> = {};
         response.errors?.forEach(error => {
@@ -104,14 +152,64 @@ function SignUpPageContent() {
         if (!errorMap.general && (!response.errors || response.errors.length === 0)) {
           errorMap.general = response.message || 'Unable to create account. Please try again.';
         }
+        if (response.code === 'EMAIL_PENDING_VERIFICATION') {
+          setPendingVerificationEmail(formData.email.trim().toLowerCase());
+        }
         setErrors(errorMap);
       }
     } catch (error) {
       console.error('Signup error:', error);
       setErrors({ general: 'Something went wrong. Please try again.' });
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
+  };
+
+  const handleResendVerification = async (targetEmail: string) => {
+    if (!targetEmail || isResending || resendingRef.current) return;
+    resendingRef.current = true;
+    setResendError('');
+    setResendFeedback('');
+    setIsResending(true);
+
+    try {
+      const verificationRedirect = sanitizeVerificationRedirectPath(safeRedirect, '/');
+      const res = await apiClient.resendVerification(
+        targetEmail,
+        verificationRedirect !== '/' ? verificationRedirect : undefined
+      );
+      if (res.success) {
+        const feedbackMsg =
+          res.message ||
+          'If an eligible unverified account exists for that email, verification instructions have been sent.';
+        setResendFeedback(feedbackMsg);
+        if (!signupOutcome) {
+          setPendingVerificationEmail('');
+          setErrors({});
+          setSignupOutcome({
+            email: targetEmail,
+            verificationEmailSent: true,
+          });
+        }
+      } else {
+        setResendError(
+          res.errors?.[0]?.message ||
+            res.message ||
+            'Unable to send verification email right now.'
+        );
+      }
+    } catch {
+      setResendError('Unable to resend verification email right now.');
+    } finally {
+      resendingRef.current = false;
+      setIsResending(false);
+    }
+  };
+
+  const handleResendAfterSignup = async () => {
+    if (!signupOutcome) return;
+    await handleResendVerification(signupOutcome.email);
   };
 
   const handleSignInClick = () => {
@@ -153,12 +251,108 @@ function SignUpPageContent() {
             </p>
           </div>
 
-          {/* Sign Up Form */}
+          {/* Sign Up Form or Post-Signup Verification Guidance */}
           <div className="bg-[#fdf5e9]/95 backdrop-blur-sm border border-[#4a1a11]/15 rounded-3xl shadow-[0_20px_48px_-12px_rgba(74,26,17,0.22)] p-6 md:p-8 slide-in" style={{ animationDelay: '0.6s' }}>
-            <form onSubmit={handleSubmit} className="space-y-4 text-[#2c2c2c]">
+            {signupOutcome ? (
+              <div className="space-y-5 text-center text-[#2c2c2c]" role="status" aria-live="polite">
+                <div
+                  className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center ${
+                    signupOutcome.verificationEmailSent
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {signupOutcome.verificationEmailSent ? (
+                    <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
+                  ) : (
+                    <AlertCircle className="w-8 h-8" aria-hidden="true" />
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <h2
+                    className="text-2xl font-bold text-[#4a1a11]"
+                    style={{ fontFamily: 'Playfair Display' }}
+                  >
+                    Verify Your Email
+                  </h2>
+                  {signupOutcome.verificationEmailSent ? (
+                    <p className="text-sm sm:text-base text-[#494949]">
+                      We sent a verification email to{' '}
+                      <span className="font-semibold text-[#4a1a11]">
+                        {signupOutcome.email}
+                      </span>
+                      . Please check your inbox and spam folder, and click the verification link within 24 hours before signing in.
+                    </p>
+                  ) : (
+                    <p className="text-sm sm:text-base text-[#494949]">
+                      Your registration was saved, though we could not deliver the verification email right now. Please click the button below to resend your verification link before signing in.
+                    </p>
+                  )}
+                </div>
+
+                {resendFeedback && (
+                  <div className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm text-green-800">
+                    {resendFeedback}
+                  </div>
+                )}
+
+                {resendError && (
+                  <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700" role="alert">
+                    {resendError}
+                  </div>
+                )}
+
+                <div className="space-y-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleSignInClick}
+                    className="w-full px-6 py-3.5 text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.45)] transition duration-200 cursor-pointer"
+                    style={{ fontFamily: 'Playfair Display' }}
+                  >
+                    Go to Sign In
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleResendAfterSignup}
+                    disabled={isResending}
+                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-[#4a1a11] bg-white border border-[#4a1a11]/25 hover:bg-[#fbe8cb]/60 rounded-full transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    {isResending ? 'Sending Link...' : 'Resend Verification Email'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <>
+            <form onSubmit={handleSubmit} noValidate className="space-y-4 text-[#2c2c2c]">
               {errors.general && (
                 <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded-xl text-sm">
                   {errors.general}
+                </div>
+              )}
+              {pendingVerificationEmail && (
+                <div className="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-3 rounded-xl text-sm space-y-2.5">
+                  <p className="font-medium">
+                    Already signed up with{' '}
+                    <span className="font-semibold break-all">{pendingVerificationEmail}</span>{' '}
+                    but haven&apos;t verified yet?
+                  </p>
+                  {resendError && (
+                    <p className="text-xs text-red-700" role="alert">
+                      {resendError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleResendVerification(pendingVerificationEmail)}
+                    disabled={isResending}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#541b0c] hover:bg-[#3d1308] rounded-full transition disabled:opacity-50 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    {isResending ? 'Sending Link...' : 'Resend Verification Email'}
+                  </button>
                 </div>
               )}
               {/* Name Fields */}
@@ -201,6 +395,9 @@ function SignUpPageContent() {
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
+                  onBlur={handleEmailBlur}
+                  autoComplete="email"
+                  aria-invalid={Boolean(errors.email)}
                   className="w-full px-4 py-3 bg-white border border-[#4a1a11]/20 rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300"
                   style={{ fontFamily: 'Playfair Display' }}
                 />
@@ -208,47 +405,53 @@ function SignUpPageContent() {
               </div>
 
               {/* Password */}
-              <div className="relative">
+              <div>
                 <label htmlFor="password" className="block text-sm font-semibold text-[#4a1a11] mb-1">Password</label>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 bg-white border border-[#4a1a11]/20 rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300"
-                  style={{ fontFamily: 'Playfair Display' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(prev => !prev)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-[#541b0c] hover:text-[#32120b] font-semibold cursor-pointer"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 pr-16 bg-white border border-[#4a1a11]/20 rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300"
+                    style={{ fontFamily: 'Playfair Display' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(prev => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#541b0c] hover:text-[#32120b] font-semibold cursor-pointer"
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
                 {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
                 <p className="text-xs text-[#4a1a11]/75 mt-1">{PASSWORD_REQUIREMENTS_HINT}</p>
               </div>
 
               {/* Confirm Password */}
-              <div className="relative">
+              <div>
                 <label htmlFor="confirmPassword" className="block text-sm font-semibold text-[#4a1a11] mb-1">Confirm Password</label>
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-3 bg-white border border-[#4a1a11]/20 rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300"
-                  style={{ fontFamily: 'Playfair Display' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(prev => !prev)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-[#541b0c] hover:text-[#32120b] font-semibold cursor-pointer"
-                >
-                  {showConfirmPassword ? 'Hide' : 'Show'}
-                </button>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 pr-16 bg-white border border-[#4a1a11]/20 rounded-xl focus:ring-2 focus:ring-[#541b0c] focus:border-transparent outline-none transition duration-300"
+                    style={{ fontFamily: 'Playfair Display' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(prev => !prev)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#541b0c] hover:text-[#32120b] font-semibold cursor-pointer"
+                  >
+                    {showConfirmPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
                 {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
               </div>
 
@@ -306,6 +509,8 @@ function SignUpPageContent() {
                 </button>
               </p>
             </div>
+            </>
+            )}
           </div>
         </div>
       </div>

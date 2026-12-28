@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserFromToken, type JWTPayload } from './auth';
+import { getUserFromToken, withAuthNoStoreHeaders, type JWTPayload } from './auth';
 import { enforceCsrfProtection } from './csrf';
 import { connectToDatabase } from './mongodb';
 import {
@@ -200,6 +200,29 @@ export async function handleCreateRazorpayOrder(
   req: NextRequest,
   overrides: Partial<RazorpayOrderDependencies> = {}
 ): Promise<NextResponse> {
+  return withAuthNoStoreHeaders(await handleCreateRazorpayOrderInner(req, overrides));
+}
+
+function hasConflictingPublicKeyMode(serverKeyId: string): boolean {
+  const publicKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim();
+  if (!publicKeyId) return false;
+  const serverMode = serverKeyId.startsWith('rzp_test_')
+    ? 'test'
+    : serverKeyId.startsWith('rzp_live_')
+      ? 'live'
+      : null;
+  const publicMode = publicKeyId.startsWith('rzp_test_')
+    ? 'test'
+    : publicKeyId.startsWith('rzp_live_')
+      ? 'live'
+      : null;
+  return Boolean(serverMode && publicMode && serverMode !== publicMode);
+}
+
+async function handleCreateRazorpayOrderInner(
+  req: NextRequest,
+  overrides: Partial<RazorpayOrderDependencies> = {}
+): Promise<NextResponse> {
   const deps: RazorpayOrderDependencies = { ...defaultDependencies, ...overrides };
 
   try {
@@ -217,16 +240,16 @@ export async function handleCreateRazorpayOrder(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const rateLimited = await deps.enforceOrderRateLimit(req, tokenPayload.userId);
+    if (rateLimited) {
+      return rateLimited;
+    }
+
     await deps.connectDb();
 
     const dbUser = await deps.findUserById(tokenPayload.userId);
     if (!dbUser || !dbUser.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const rateLimited = await deps.enforceOrderRateLimit(req, tokenPayload.userId);
-    if (rateLimited) {
-      return rateLimited;
     }
 
     const parsedBody = await parseJsonObjectBody(req, {
@@ -320,8 +343,8 @@ export async function handleCreateRazorpayOrder(
     }
 
     const { keyId, keySecret } = deps.getRazorpayCredentials();
-    if (!keyId || !keySecret) {
-      console.error('Razorpay order creation failed: missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET');
+    if (!keyId || !keySecret || hasConflictingPublicKeyMode(keyId)) {
+      console.error('Razorpay order creation failed: invalid or missing Razorpay credentials');
       return NextResponse.json(
         { error: 'Payment gateway configuration error' },
         { status: 500 }

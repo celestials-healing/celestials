@@ -112,6 +112,12 @@ export interface AdminServicesDependencies {
     pagination: PaginationParams
   ) => Promise<{ services: IServiceLean[]; totalCount: number }>;
   findById: (id: string) => Promise<IServiceLean | null>;
+  findDuplicateService?: (input: {
+    title: string;
+    category: string;
+    subcategory: string;
+    excludeId?: string;
+  }) => Promise<{ _id: unknown } | null>;
   createService: (data: ValidatedServiceFields & { imageUrls: string[] }) => Promise<IServiceLean>;
   updateById: (
     id: string,
@@ -232,6 +238,17 @@ const defaultDeps: AdminServicesDependencies = {
     return { services, totalCount };
   },
   findById: (id) => Service.findById(id).select('-__v').lean<IServiceLean | null>(),
+  findDuplicateService: async ({ title, category, subcategory, excludeId }) => {
+    const query: Record<string, unknown> = {
+      title: new RegExp(`^${escapeRegex(title)}$`, 'i'),
+      category: new RegExp(`^${escapeRegex(category)}$`, 'i'),
+      subcategory: new RegExp(`^${escapeRegex(subcategory)}$`, 'i'),
+    };
+    if (excludeId && mongoose.Types.ObjectId.isValid(excludeId)) {
+      query._id = { $ne: new mongoose.Types.ObjectId(excludeId) };
+    }
+    return Service.findOne(query).select('_id').lean<{ _id: unknown } | null>();
+  },
   createService: async (data) => {
     const created = new Service(data);
     await created.save();
@@ -534,7 +551,10 @@ export async function handleGetAdminServices(
       )
     );
   } catch (error) {
-    console.error('Admin services fetch error:', error);
+    console.error(
+      'Admin services fetch error:',
+      sanitizeErrorForLog(error, { omitMessage: true })
+    );
     return withServicesNoStore(
       NextResponse.json(
         { success: false, message: 'Failed to load services' },
@@ -554,17 +574,17 @@ export async function handleCreateAdminService(
   try {
     const csrfError = deps.checkCsrf(request);
     if (csrfError) {
-      return csrfError;
+      return withServicesNoStore(csrfError);
     }
 
     const auth = await deps.requireAdminAuth(request);
     if (!auth.authorized) {
-      return auth.response;
+      return withServicesNoStore(auth.response);
     }
 
     const rateLimitRes = await deps.enforceMutationRateLimit(request, auth.user.id);
     if (rateLimitRes) {
-      return rateLimitRes;
+      return withServicesNoStore(rateLimitRes);
     }
 
     const parsedBody = await parseJsonObjectBody(request, {
@@ -572,15 +592,40 @@ export async function handleCreateAdminService(
       maxBytes: CATALOG_MAX_JSON_BODY_BYTES,
     });
     if (!parsedBody.ok) {
-      return parsedBody.response;
+      return withServicesNoStore(parsedBody.response);
     }
 
     const validated = validateServiceCreatePayload(parsedBody.data);
     if (!validated.ok) {
-      return NextResponse.json({ success: false, error: validated.error }, { status: 400 });
+      return withServicesNoStore(
+        NextResponse.json({ success: false, error: validated.error }, { status: 400 })
+      );
     }
 
     await deps.connectDb();
+
+    const duplicateChecker =
+      overrides.findDuplicateService ??
+      (overrides.createService ? undefined : defaultDeps.findDuplicateService);
+    if (duplicateChecker) {
+      const existingDup = await duplicateChecker({
+        title: validated.data.title,
+        category: validated.data.category,
+        subcategory: validated.data.subcategory,
+      });
+      if (existingDup) {
+        return withServicesNoStore(
+          NextResponse.json(
+            {
+              success: false,
+              error: 'A service with this title, category, and subcategory already exists.',
+              code: 'DUPLICATE_SERVICE',
+            },
+            { status: 409 }
+          )
+        );
+      }
+    }
 
     if (validated.data.images.length > 0) {
       uploadedAssets = await deps.uploadImages(validated.data.images, 'services');
@@ -596,22 +641,30 @@ export async function handleCreateAdminService(
       imageUrls: uploadedAssets.map((asset) => asset.secureUrl),
     });
 
-    return NextResponse.json(
-      { success: true, service: mapServiceDocToItem(saved) },
-      { status: 201 }
+    return withServicesNoStore(
+      NextResponse.json(
+        { success: true, service: mapServiceDocToItem(saved) },
+        { status: 201 }
+      )
     );
   } catch (error) {
     if (uploadedAssets.length > 0) {
       await deps.destroyImages(uploadedAssets.map((asset) => asset.publicId));
     }
     if (error instanceof UploadValidationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      return withServicesNoStore(
+        NextResponse.json({ success: false, error: error.message }, { status: 400 })
+      );
     }
     if (error instanceof CloudinaryUploadError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 502 });
+      return withServicesNoStore(
+        NextResponse.json({ success: false, error: error.message }, { status: 502 })
+      );
     }
-    console.error('Error adding service:', sanitizeErrorForLog(error));
-    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
+    console.error('Error adding service:', sanitizeErrorForLog(error, { omitMessage: true }));
+    return withServicesNoStore(
+      NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 })
+    );
   }
 }
 
@@ -718,7 +771,35 @@ export async function handleUpdateAdminService(
     await deps.connectDb();
     const existing = await deps.findById(id);
     if (!existing) {
-      return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
+      return withServicesNoStore(
+        NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 })
+      );
+    }
+
+    const duplicateChecker =
+      overrides.findDuplicateService ??
+      (overrides.findById || overrides.updateById
+        ? undefined
+        : defaultDeps.findDuplicateService);
+    if (duplicateChecker) {
+      const duplicateMatch = await duplicateChecker({
+        title: validatedFields.data.title,
+        category: validatedFields.data.category,
+        subcategory: validatedFields.data.subcategory,
+        excludeId: id,
+      });
+      if (duplicateMatch) {
+        return withServicesNoStore(
+          NextResponse.json(
+            {
+              success: false,
+              error: 'A service with this title, category, and subcategory already exists.',
+              code: 'DUPLICATE_SERVICE',
+            },
+            { status: 409 }
+          )
+        );
+      }
     }
 
     const existingImageUrls = Array.isArray(existing.imageUrls) ? existing.imageUrls : [];
@@ -779,22 +860,30 @@ export async function handleUpdateAdminService(
       await deps.destroyImages(removedPublicIds);
     }
 
-    return NextResponse.json(
-      { success: true, service: mapServiceDocToItem(updated) },
-      { status: 200 }
+    return withServicesNoStore(
+      NextResponse.json(
+        { success: true, service: mapServiceDocToItem(updated) },
+        { status: 200 }
+      )
     );
   } catch (error) {
     if (uploadedAssets.length > 0) {
       await deps.destroyImages(uploadedAssets.map((asset) => asset.publicId));
     }
     if (error instanceof UploadValidationError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      return withServicesNoStore(
+        NextResponse.json({ success: false, error: error.message }, { status: 400 })
+      );
     }
     if (error instanceof CloudinaryUploadError) {
-      return NextResponse.json({ success: false, error: error.message }, { status: 502 });
+      return withServicesNoStore(
+        NextResponse.json({ success: false, error: error.message }, { status: 502 })
+      );
     }
-    console.error('Error updating service:', sanitizeErrorForLog(error));
-    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
+    console.error('Error updating service:', sanitizeErrorForLog(error, { omitMessage: true }));
+    return withServicesNoStore(
+      NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 })
+    );
   }
 }
 
@@ -858,16 +947,20 @@ export async function handleDeleteAdminService(
       await deps.destroyImages(publicIdsToDestroy);
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Service permanently deleted',
-        deletedId: id,
-      },
-      { status: 200 }
+    return withServicesNoStore(
+      NextResponse.json(
+        {
+          success: true,
+          message: 'Service permanently deleted',
+          deletedId: id,
+        },
+        { status: 200 }
+      )
     );
   } catch (error) {
-    console.error('Error deleting service:', sanitizeErrorForLog(error));
-    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
+    console.error('Error deleting service:', sanitizeErrorForLog(error, { omitMessage: true }));
+    return withServicesNoStore(
+      NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 })
+    );
   }
 }

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserFromToken, type JWTPayload } from './auth';
+import { getUserFromToken, withAuthNoStoreHeaders, type JWTPayload } from './auth';
 import { enforceCsrfProtection } from './csrf';
 import { connectToDatabase } from './mongodb';
 import {
@@ -1006,6 +1006,13 @@ export async function handleVerifyRazorpayPayment(
   req: NextRequest,
   overrides: Partial<RazorpayVerifyDependencies> = {}
 ): Promise<NextResponse> {
+  return withAuthNoStoreHeaders(await handleVerifyRazorpayPaymentInner(req, overrides));
+}
+
+async function handleVerifyRazorpayPaymentInner(
+  req: NextRequest,
+  overrides: Partial<RazorpayVerifyDependencies> = {}
+): Promise<NextResponse> {
   const deps: RazorpayVerifyDependencies = { ...defaultDependencies, ...overrides };
 
   try {
@@ -1026,6 +1033,13 @@ export async function handleVerifyRazorpayPayment(
       );
     }
 
+    const rateLimited = await (
+      deps.enforceVerifyRateLimit ?? defaultDependencies.enforceVerifyRateLimit!
+    )(req, tokenPayload.userId);
+    if (rateLimited) {
+      return rateLimited;
+    }
+
     await deps.connectDb();
 
     const dbUser = await deps.findUserById(tokenPayload.userId);
@@ -1042,13 +1056,6 @@ export async function handleVerifyRazorpayPayment(
     const authUserName =
       [dbUser.firstName, dbUser.lastName].filter(Boolean).join(' ').trim() ||
       authUserEmail;
-
-    const rateLimited = await (
-      deps.enforceVerifyRateLimit ?? defaultDependencies.enforceVerifyRateLimit!
-    )(req, authUserId);
-    if (rateLimited) {
-      return rateLimited;
-    }
 
     const parsedBody = await parseJsonObjectBody(req, {
       maxBytes: DEFAULT_MAX_JSON_BODY_BYTES,

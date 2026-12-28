@@ -163,9 +163,39 @@ describe('Mongoose 9 / MongoDB 7 isolated integration tests', () => {
       assert.equal(signupRes.status, 201);
       const signupJson = await signupRes.json();
       assert.equal(signupJson.success, true);
+      assert.equal(signupJson.requiresVerification, true);
+      assert.equal(signupJson.user.isVerified, false);
       assert.equal(signupJson.token, undefined);
       userId = String(signupJson.user.id);
-      userCookies = extractCookieMap(signupRes);
+      const signupCookies = extractCookieMap(signupRes);
+      assert.equal(signupCookies['auth-token'], undefined);
+      assert.equal(signupCookies['refresh-token'], undefined);
+
+      // Unverified signup cannot log in until email verification completes
+      const unverifiedLoginRes = await loginPOST(
+        jsonReq('http://localhost:3000/api/auth/login', 'POST', {
+          email: 'user-m9@example.com',
+          password: 'Password123!',
+        })
+      );
+      assert.equal(unverifiedLoginRes.status, 403);
+
+      // Simulate verifying email before establishing Session 1
+      await UserModel.updateOne(
+        { _id: userId },
+        {
+          $set: { isVerified: true },
+          $unset: { requiresEmailVerification: 1, verificationTokenHash: 1, verificationTokenExpiresAt: 1 },
+        }
+      );
+      const session1LoginRes = await loginPOST(
+        jsonReq('http://localhost:3000/api/auth/login', 'POST', {
+          email: 'user-m9@example.com',
+          password: 'Password123!',
+        })
+      );
+      assert.equal(session1LoginRes.status, 200);
+      userCookies = extractCookieMap(session1LoginRes);
       assert.ok(userCookies['auth-token']);
       assert.ok(userCookies['refresh-token']);
 
@@ -207,7 +237,7 @@ describe('Mongoose 9 / MongoDB 7 isolated integration tests', () => {
     });
 
     it('supports login + user save, independent sessions, expiry check, and admin authorization', async () => {
-      // Create admin user via signup
+      // Create admin user via signup, verify, and log in
       const adminSignupRes = await signupPOST(
         jsonReq('http://localhost:3000/api/auth/signup', 'POST', {
           firstName: 'Admin',
@@ -218,7 +248,14 @@ describe('Mongoose 9 / MongoDB 7 isolated integration tests', () => {
         })
       );
       assert.equal(adminSignupRes.status, 201);
-      adminCookies = extractCookieMap(adminSignupRes);
+      const adminLoginRes = await loginPOST(
+        jsonReq('http://localhost:3000/api/auth/login', 'POST', {
+          email: 'admin-m9@example.com',
+          password: 'AdminPassword123!',
+        })
+      );
+      assert.equal(adminLoginRes.status, 200);
+      adminCookies = extractCookieMap(adminLoginRes);
 
       // Login second independent session for normal user
       const badLogin = await loginPOST(

@@ -1,10 +1,11 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { Mail, Check, X, Eye, Loader2, Filter, ShieldAlert } from 'lucide-react';
+import { Mail, Check, X, Eye, Loader2, Filter, ShieldAlert, Trash2 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import AdminShell from '../_components/AdminShell';
 import AdminPageHeader from '../_components/AdminPageHeader';
+import ConfirmDialog from '../_components/ConfirmDialog';
 
 interface ContactMessage {
   _id: string;
@@ -22,6 +23,7 @@ export default function AdminContactsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'approved' | 'pending'>('all');
   const [selectedMessage, setSelectedMessage] = useState<ContactMessage | null>(null);
+  const [pendingDeleteMessage, setPendingDeleteMessage] = useState<ContactMessage | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [accessDeniedStatus, setAccessDeniedStatus] = useState<401 | 403 | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -138,8 +140,9 @@ export default function AdminContactsPage() {
   const handleApprove = (id: string) => updateApproval(id, true);
   const handleReject = (id: string) => updateApproval(id, false);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this message?')) return;
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteMessage) return;
+    const id = pendingDeleteMessage._id;
 
     setActionLoading(id);
     setErrorMessage(null);
@@ -151,6 +154,7 @@ export default function AdminContactsPage() {
       });
 
       if (handleAuthFailure(response.status)) {
+        setPendingDeleteMessage(null);
         return;
       }
 
@@ -161,12 +165,15 @@ export default function AdminContactsPage() {
         if (selectedMessage?._id === id) {
           setSelectedMessage(null);
         }
+        setPendingDeleteMessage(null);
       } else {
         setErrorMessage(data.message || 'Failed to delete message.');
+        setPendingDeleteMessage(null);
       }
     } catch (error) {
       console.error('Error deleting message:', error);
       setErrorMessage('Failed to delete message.');
+      setPendingDeleteMessage(null);
     } finally {
       setActionLoading(null);
     }
@@ -255,7 +262,7 @@ export default function AdminContactsPage() {
                     : 'bg-[#fdf3e3] text-[#4a1a11] hover:bg-[#f6cf92]/60'
                 }`}
               >
-                All ({messages.length})
+                All{filter === 'all' ? ` (${messages.length})` : ''}
               </button>
               <button
                 onClick={() => handleFilterChange('pending')}
@@ -395,14 +402,17 @@ export default function AdminContactsPage() {
                         </button>
                       )}
                       <button
-                        onClick={() => handleDelete(selectedMessage._id)}
+                        type="button"
+                        onClick={() => setPendingDeleteMessage(selectedMessage)}
                         disabled={actionLoading === selectedMessage._id}
+                        aria-label="Delete message"
+                        title="Delete message"
                         className="px-4 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {actionLoading === selectedMessage._id ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                         ) : (
-                          <X className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         )}
                       </button>
                     </div>
@@ -420,6 +430,27 @@ export default function AdminContactsPage() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteMessage !== null}
+        title="Delete this enquiry?"
+        description={
+          pendingDeleteMessage
+            ? `Are you sure you want to permanently delete the enquiry from "${pendingDeleteMessage.name}"?`
+            : 'Are you sure you want to permanently delete this enquiry?'
+        }
+        confirmLabel="Delete Message"
+        confirmTone="danger"
+        busy={
+          pendingDeleteMessage !== null && actionLoading === pendingDeleteMessage._id
+        }
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          if (!actionLoading) {
+            setPendingDeleteMessage(null);
+          }
+        }}
+      />
     </AdminShell>
   );
 }

@@ -117,9 +117,14 @@ const Navbar = () => {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
   const headerVisible =
-    isAdminRoute || isMobileMenuOpen || isDropdownOpen !== null || isHeaderVisible;
+    isAdminRoute ||
+    isMobileMenuOpen ||
+    isDropdownOpen !== null ||
+    isLogoutConfirmOpen ||
+    isHeaderVisible;
 
   return (
+    <>
     <div
       className={
         isAdminRoute
@@ -449,18 +454,20 @@ const Navbar = () => {
           </div>
         </div>
       )}
-      {/* Logout Confirmation Dialog */}
-      <ConfirmDialog
-        open={isLogoutConfirmOpen}
-        title="Are you sure?"
-        description="Are you sure you want to log out?"
-        confirmLabel="Yes, Logout"
-        confirmTone="primary"
-        busy={isLoggingOut}
-        onConfirm={handleConfirmLogout}
-        onCancel={handleCancelLogout}
-      />
     </div>
+
+    {/* Render Logout Confirmation Dialog outside pointer-events-none navbar wrapper */}
+    <ConfirmDialog
+      open={isLogoutConfirmOpen}
+      title="Are you sure?"
+      description="Are you sure you want to log out?"
+      confirmLabel="Yes, Logout"
+      confirmTone="primary"
+      busy={isLoggingOut}
+      onConfirm={handleConfirmLogout}
+      onCancel={handleCancelLogout}
+    />
+    </>
   );
 };
 

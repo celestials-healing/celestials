@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, withAuthNoStoreHeaders } from "@/lib/auth";
+import { sanitizeErrorForLog } from "@/lib/validation";
 import {
   handleDeleteProduct,
   handleUpdateProduct,
@@ -51,9 +52,10 @@ export async function GET(req: NextRequest, context?: RouteContext): Promise<Nex
       );
     }
 
-    return NextResponse.json({ success: true, product });
+    const response = NextResponse.json({ success: true, product });
+    return includeArchived ? withAuthNoStoreHeaders(response) : response;
   } catch (error) {
-    console.error("Error fetching product:", error);
+    console.error("Error fetching product:", sanitizeErrorForLog(error, { omitMessage: true }));
     return NextResponse.json(
       { success: false, message: "Server error" },
       { status: 500 }

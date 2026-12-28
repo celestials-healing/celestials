@@ -1,10 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import mongoose from 'mongoose';
 import {
+  isValidEmailAddress,
   MAX_SIGNUP_PASSWORD_BYTES,
   PASSWORD_REQUIREMENTS_HINT,
   sanitizeRedirectPath,
+  validateEmailAddress,
   validatePasswordComplexity,
 } from '../lib/password-policy';
 import { validateSignupData } from '../lib/validation';
@@ -109,5 +113,77 @@ describe('Batch 6B — Pure unit reliability, validation, and redirect checks (z
         globalState.mongoose.promise = null;
       }
     }
+  });
+
+  it('validateEmailAddress strictly enforces valid signup emails across client and server', () => {
+    const validEmails = [
+      'asha@example.com',
+      '  First.Last+tag@sub.domain.co.uk  ',
+      'user_name-1@celestials.in',
+      'admin@celestials.test',
+      'user@xn--bcher-kva.de',
+    ];
+    for (const email of validEmails) {
+      const check = validateEmailAddress(email);
+      assert.equal(check.valid, true, `Expected valid email: ${email}`);
+      assert.equal(isValidEmailAddress(email), true);
+      assert.equal(
+        validateSignupData({
+          firstName: 'Asha',
+          lastName: 'Devi',
+          email,
+          password: 'ValidPass1',
+          confirmPassword: 'ValidPass1',
+        }).filter((e) => e.field === 'email').length,
+        0
+      );
+    }
+
+    const invalidEmails = [
+      '',
+      '   ',
+      'plainaddress',
+      'user@gmail',
+      'user@localhost',
+      'user@gmail.c',
+      'user@domain.123',
+      'user..name@gmail.com',
+      '.user@gmail.com',
+      'user.@gmail.com',
+      'user@.gmail.com',
+      'user@gmail..com',
+      'user@gmail.com.',
+      'user@-gmail.com',
+      'user@gmail-.com',
+      'user@@gmail.com',
+      'user name@gmail.com',
+      'user@sub_domain.com',
+      `${'a'.repeat(65)}@gmail.com`,
+      `${'a'.repeat(246)}@gmail.com`,
+    ];
+    for (const email of invalidEmails) {
+      const check = validateEmailAddress(email);
+      assert.equal(check.valid, false, `Expected invalid email: ${email}`);
+      assert.equal(isValidEmailAddress(email), false);
+      const signupErrors = validateSignupData({
+        firstName: 'Asha',
+        lastName: 'Devi',
+        email,
+        password: 'ValidPass1',
+        confirmPassword: 'ValidPass1',
+      });
+      assert.ok(
+        signupErrors.some((e) => e.field === 'email'),
+        `Expected signup email error for: ${email}`
+      );
+    }
+
+    const registerSrc = fs.readFileSync(
+      path.join(process.cwd(), 'app', 'Register', 'page.tsx'),
+      'utf8'
+    );
+    assert.ok(registerSrc.includes('validateEmailAddress'));
+    assert.ok(registerSrc.includes('handleEmailBlur'));
+    assert.ok(registerSrc.includes('noValidate'));
   });
 });

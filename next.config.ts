@@ -120,6 +120,42 @@ const nextConfig: NextConfig = {
       });
     }
 
+    // Applied last so route-specific no-referrer and no-store policies cleanly
+    // override global /:path* headers on sensitive token pages in both dev and prod.
+    const sensitiveTokenPageHeaders = [
+      {
+        key: "Referrer-Policy",
+        value: "no-referrer",
+      },
+      {
+        key: "Cache-Control",
+        value: "no-store, no-cache, must-revalidate, private",
+      },
+      {
+        key: "Pragma",
+        value: "no-cache",
+      },
+      {
+        key: "X-Robots-Tag",
+        value: "noindex, nofollow",
+      },
+    ];
+
+    rules.push(
+      {
+        source: "/verify-email",
+        headers: sensitiveTokenPageHeaders,
+      },
+      {
+        source: "/forgot-password",
+        headers: sensitiveTokenPageHeaders,
+      },
+      {
+        source: "/reset-password",
+        headers: sensitiveTokenPageHeaders,
+      }
+    );
+
     return rules;
   },
 };

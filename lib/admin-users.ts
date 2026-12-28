@@ -274,6 +274,16 @@ export function mapUserDocToAdminUserRow(
     ? new Date(user.actionTimestamp).toISOString()
     : createdAtIso;
 
+  const verifiedAtDate = user.verifiedAt ? new Date(user.verifiedAt) : null;
+  const verifiedAtIso =
+    verifiedAtDate && !Number.isNaN(verifiedAtDate.getTime())
+      ? verifiedAtDate.toISOString()
+      : undefined;
+
+  const isVerified = Boolean(user.isVerified);
+  const verificationPending =
+    !isVerified && user.requiresEmailVerification === true;
+
   const normalizedSessionCount =
     typeof activeSessionCount === 'number' && Number.isFinite(activeSessionCount) && activeSessionCount > 0
       ? Math.trunc(activeSessionCount)
@@ -288,7 +298,9 @@ export function mapUserDocToAdminUserRow(
     email: user.email,
     isAdmin,
     accountType: isAdmin ? 'Admin' : 'Customer',
-    isVerified: Boolean(user.isVerified),
+    isVerified,
+    ...(verifiedAtIso ? { verifiedAt: verifiedAtIso } : {}),
+    ...(verificationPending ? { verificationPending: true } : {}),
     subscribeNewsletter: Boolean(user.subscribeNewsletter),
     lastLogin: lastLoginIso,
     createdAt: createdAtIso,
@@ -390,7 +402,7 @@ const defaultDeps: AdminUsersQueryDependencies = {
     if (loginStatus === 'all') {
       const [users, totalCount] = await Promise.all([
         User.find(baseFilter)
-          .select('-password -verificationToken -__v')
+          .select('-password -verificationToken -verificationTokenHash -verificationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt -__v')
           .sort({ createdAt: -1, _id: -1 })
           .skip(pagination.skip)
           .limit(pagination.limit)
@@ -484,6 +496,10 @@ const defaultDeps: AdminUsersQueryDependencies = {
               $project: {
                 password: 0,
                 verificationToken: 0,
+                verificationTokenHash: 0,
+                verificationTokenExpiresAt: 0,
+                passwordResetTokenHash: 0,
+                passwordResetTokenExpiresAt: 0,
                 _activeSessions: 0,
                 __v: 0,
               },
@@ -508,7 +524,7 @@ const defaultDeps: AdminUsersQueryDependencies = {
   },
   fetchUserById: async (id) => {
     return User.findById(id)
-      .select('-password -verificationToken -__v')
+      .select('-password -verificationToken -verificationTokenHash -verificationTokenExpiresAt -passwordResetTokenHash -passwordResetTokenExpiresAt -__v')
       .lean<IUserLean | null>();
   },
   fetchUserActiveSessions: async (userId, now) => {

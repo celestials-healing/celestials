@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import RateLimitBucket from '../models/RateLimitBucket';
 import type { JWTPayload } from '../lib/auth';
@@ -593,5 +593,128 @@ describe('Prompt 1 — Security Hardening & Payment Protection', () => {
       if (prevEnv === undefined) delete envBag.NODE_ENV;
       else envBag.NODE_ENV = prevEnv;
     }
+  });
+
+  it('8. Enforces pre-DB rate limits, mode consistency, no-store headers, and redacted analytics logs across APIs', async () => {
+    const { handleGetAdminAnalytics } = await import('../lib/admin-analytics');
+
+    // Rate limits fire before connectDb / findUserById on order & verify
+    const orderRateLimitedRes = await handleCreateRazorpayOrder(
+      makeReq(
+        'http://localhost:3000/api/razorpay/order',
+        'POST',
+        JSON.stringify({ itemType: 'reiki-service', itemId: 'reiki-training-reiki-level-1-2' })
+      ),
+      {
+        getUserFromRequest: async () => makeAuth(),
+        enforceOrderRateLimit: async () =>
+          NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 }),
+        connectDb: async () => {
+          throw new Error('connectDb must not run after rate limit rejection');
+        },
+        findUserById: async () => {
+          throw new Error('findUserById must not run after rate limit rejection');
+        },
+      }
+    );
+    assert.equal(orderRateLimitedRes.status, 429);
+    assert.match(orderRateLimitedRes.headers.get('cache-control') || '', /no-store/i);
+
+    const verifyRateLimitedRes = await handleVerifyRazorpayPayment(
+      makeReq(
+        'http://localhost:3000/api/razorpay/verify',
+        'POST',
+        JSON.stringify({
+          razorpay_order_id: 'order_1',
+          razorpay_payment_id: 'pay_1',
+          razorpay_signature: 'a'.repeat(64),
+        })
+      ),
+      {
+        getUserFromRequest: async () => makeAuth(),
+        enforceVerifyRateLimit: async () =>
+          NextResponse.json({ success: false, message: 'Rate limit exceeded' }, { status: 429 }),
+        connectDb: async () => {
+          throw new Error('connectDb must not run after rate limit rejection');
+        },
+        findUserById: async () => {
+          throw new Error('findUserById must not run after rate limit rejection');
+        },
+      }
+    );
+    assert.equal(verifyRateLimitedRes.status, 429);
+    assert.match(verifyRateLimitedRes.headers.get('cache-control') || '', /no-store/i);
+
+    // Mismatched public/server Razorpay key mode fails cleanly before gateway call
+    const prevPubKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID = 'rzp_live_public_mismatch';
+    let gatewayCalled = false;
+    try {
+      const mismatchRes = await handleCreateRazorpayOrder(
+        makeReq(
+          'http://localhost:3000/api/razorpay/order',
+          'POST',
+          JSON.stringify({ itemType: 'reiki-service', itemId: 'reiki-training-reiki-level-1-2' })
+        ),
+        {
+          getUserFromRequest: async () => makeAuth(),
+          enforceOrderRateLimit: async () => null,
+          connectDb: async () => undefined,
+          findUserById: async () => ({ _id: USER_ID, email: 'user@example.com' }),
+          getRazorpayCredentials: () => ({ keyId: 'rzp_test_server', keySecret: 'rzp_test_sec' }),
+          createGatewayOrder: async () => {
+            gatewayCalled = true;
+            return { id: 'order_never', amount: 100 };
+          },
+        }
+      );
+      assert.equal(mismatchRes.status, 500);
+      assert.equal(gatewayCalled, false);
+      assert.match(mismatchRes.headers.get('cache-control') || '', /no-store/i);
+    } finally {
+      if (prevPubKey === undefined) delete process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      else process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID = prevPubKey;
+    }
+
+    // Analytics route sets no-store headers and redacts catch error messages
+    const analyticsLogs: string[] = [];
+    const origError = console.error;
+    console.error = (...args: unknown[]) => {
+      analyticsLogs.push(args.map((a) => String(a)).join(' '));
+    };
+    try {
+      const analyticsErrRes = await handleGetAdminAnalytics(
+        new NextRequest('http://localhost:3000/api/admin/analytics'),
+        {
+          requireAdminAuth: async () => ({
+            authorized: true,
+            user: {
+              id: USER_ID,
+              email: 'admin@example.com',
+              firstName: 'Admin',
+              lastName: 'User',
+              isVerified: true,
+            },
+          }),
+          connectDb: async () => {
+            throw new Error('mongodb+srv://admin:SuperSecretDb@cluster.local/db');
+          },
+        }
+      );
+      assert.equal(analyticsErrRes.status, 500);
+      assert.match(analyticsErrRes.headers.get('cache-control') || '', /no-store/i);
+      assert.equal(analyticsLogs.join('\n').includes('SuperSecretDb'), false);
+    } finally {
+      console.error = origError;
+    }
+
+    // CheckoutButton validates NEXT_PUBLIC_RAZORPAY_KEY_ID before calling /api/razorpay/order
+    const checkoutSrc = fs.readFileSync(
+      path.join(process.cwd(), 'app', 'components', 'CheckoutButton.tsx'),
+      'utf8'
+    );
+    const keyIdx = checkoutSrc.indexOf('NEXT_PUBLIC_RAZORPAY_KEY_ID');
+    const orderFetchIdx = checkoutSrc.indexOf('"/api/razorpay/order"');
+    assert.ok(keyIdx > 0 && orderFetchIdx > keyIdx);
   });
 });

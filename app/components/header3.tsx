@@ -1,5 +1,6 @@
 // app/page.tsx
 import Image from 'next/image';
+import Link from 'next/link';
 import { Inter } from 'next/font/google';
 import WaveBackdrop from './WaveBackdrop';
 
@@ -47,19 +48,21 @@ export default function Header3() {
               Wherever you are, soft light surrounds you. Offering space to breathe, to heal &amp; to simply be held gently in caring hands.
             </p>
              <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4 pt-7">
-              <button 
-                className="px-8 py-3.5 text-base sm:text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.42),0_3px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+              <Link
+                href="#reiki-services"
+                className="inline-flex items-center justify-center px-8 py-3.5 text-base sm:text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.42),0_3px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                 style={{ fontFamily: 'Playfair Display' }}
               >
                 Feel it Today
-              </button>
+              </Link>
               
-              <button 
-                className="px-8 py-3.5 text-base sm:text-lg font-semibold text-[#4a1a11] bg-[#fdf5e9]/90 hover:bg-[#fdf5e9] border border-[#4a1a11]/30 rounded-full shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+              <Link
+                href="/ContactUs"
+                className="inline-flex items-center justify-center px-8 py-3.5 text-base sm:text-lg font-semibold text-[#4a1a11] bg-[#fdf5e9]/90 hover:bg-[#fdf5e9] border border-[#4a1a11]/30 rounded-full shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                 style={{ fontFamily: 'Playfair Display' }}
               >
                 Get Yourself Healed Today
-              </button>
+              </Link>
             </div>
           </div>
 

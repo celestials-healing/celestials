@@ -119,6 +119,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (
+      user.isVerified !== true &&
+      user.requiresEmailVerification === true &&
+      !isAdminEmail(user.email)
+    ) {
+      return withAuthNoStoreHeaders(
+        NextResponse.json(
+          {
+            success: false,
+            code: 'EMAIL_NOT_VERIFIED',
+            message:
+              'Please verify your email address before signing in. Check your inbox for the verification link.',
+            errors: [
+              {
+                field: 'general',
+                message:
+                  'Please verify your email address before signing in. Check your inbox for the verification link.',
+              },
+            ],
+          },
+          { status: 403 }
+        )
+      );
+    }
+
     try {
       await clearRateLimit(
         RATE_LIMIT_POLICIES.LOGIN_FAIL_IP_ACCOUNT.namespace,

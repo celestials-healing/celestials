@@ -36,9 +36,18 @@ describe('Logout Confirmation Dialog wiring & accessibility', () => {
 
     // ConfirmDialog supports native keyboard Escape / Cancel button / mobile responsive layout
     assert.match(confirmDialog, /<dialog/);
+    assert.match(confirmDialog, /pointer-events-auto/);
     assert.match(confirmDialog, /onCancel=/);
     assert.match(confirmDialog, />\s*Cancel\s*</);
     assert.match(confirmDialog, /w-\[calc\(100%-2rem\)\]\s+max-w-md/);
+
+    // Navbar must render ConfirmDialog outside the pointer-events-none header wrapper
+    assert.ok(
+      navbar.indexOf('</div>\n\n    {/* Render Logout Confirmation Dialog') <
+        navbar.indexOf('<ConfirmDialog') ||
+        navbar.indexOf('</div>\r\n\r\n    {/* Render Logout Confirmation Dialog') <
+          navbar.indexOf('<ConfirmDialog')
+    );
   });
 
   it('keeps AuthContext and /api/auth/logout endpoint intact', () => {

@@ -135,7 +135,6 @@ describe('Batch 5B authentication hardening & API input validation', () => {
       })
     );
     assert.equal(userSignup.status, 201);
-    normalUserCookies = extractCookieMap(userSignup);
 
     const adminSignup = await signupPOST(
       jsonReq('http://localhost:3000/api/auth/signup', 'POST', {
@@ -148,7 +147,32 @@ describe('Batch 5B authentication hardening & API input validation', () => {
       })
     );
     assert.equal(adminSignup.status, 201);
-    adminCookies = extractCookieMap(adminSignup);
+
+    await UserModel.updateMany(
+      { email: { $in: ['member-b5b@example.com', 'admin-b5b@example.com'] } },
+      {
+        $set: { isVerified: true },
+        $unset: { requiresEmailVerification: 1, verificationTokenHash: 1, verificationTokenExpiresAt: 1 },
+      }
+    );
+
+    const userLogin = await loginPOST(
+      jsonReq('http://localhost:3000/api/auth/login', 'POST', {
+        email: 'member-b5b@example.com',
+        password: 'Password123!',
+      })
+    );
+    assert.equal(userLogin.status, 200);
+    normalUserCookies = extractCookieMap(userLogin);
+
+    const adminLogin = await loginPOST(
+      jsonReq('http://localhost:3000/api/auth/login', 'POST', {
+        email: 'admin-b5b@example.com',
+        password: 'AdminPassword123!',
+      })
+    );
+    assert.equal(adminLogin.status, 200);
+    adminCookies = extractCookieMap(adminLogin);
   });
 
   after(async () => {

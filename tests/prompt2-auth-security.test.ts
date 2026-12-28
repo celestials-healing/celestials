@@ -653,9 +653,9 @@ describe('Prompt 2 — Authentication & Account Security', () => {
       0
     );
 
-    // Confirm duplicate email index declaration in models/User.ts remains untouched pending approval
+    // Confirm unique: true is preserved on email while redundant UserSchema.index({ email: 1 }) is removed
     const userModelSource = fs.readFileSync(path.join(ROOT, 'models', 'User.ts'), 'utf8');
     assert.match(userModelSource, /unique:\s*true/);
-    assert.match(userModelSource, /UserSchema\.index\(\{\s*email:\s*1\s*\}\)/);
+    assert.doesNotMatch(userModelSource, /UserSchema\.index\(\{\s*email:\s*1\s*\}\)/);
   });
 });

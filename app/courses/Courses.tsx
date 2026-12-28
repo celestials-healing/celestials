@@ -128,7 +128,7 @@ export default function ReikiServicesShowcase() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#fbe8cb] via-[#fdf5e9] to-[#fbe8cb] pt-8 pb-28 sm:pb-32 relative overflow-hidden">
+    <div id="reiki-services" className="min-h-screen bg-gradient-to-b from-[#fbe8cb] via-[#fdf5e9] to-[#fbe8cb] pt-8 pb-28 sm:pb-32 relative overflow-hidden">
       <WaveBackdrop variant="flowB" bottomColor="#fdf5e9" />
 
       <div className="relative z-10 container mx-auto px-5 sm:px-6 py-12">
@@ -148,7 +148,7 @@ export default function ReikiServicesShowcase() {
         {/* Header */}
         <Reveal variant="fadeUp">
           <div className="text-center mb-14">
-            <h1 
+            <h1
               className="text-4xl sm:text-5xl md:text-6xl font-bold text-[#4a1a11] mb-5 leading-tight tracking-tight"
               style={{ fontFamily: 'Playfair Display' }}
             >
@@ -158,7 +158,7 @@ export default function ReikiServicesShowcase() {
               </span>
             </h1>
             <p className="text-base sm:text-lg text-[#4a1a11]/90 max-w-3xl mx-auto leading-relaxed">
-              Experience the ancient Japanese art of energy healing. Our comprehensive Reiki services 
+              Experience the ancient Japanese art of energy healing. Our comprehensive Reiki services
               offer transformation, balance, and deep healing for body, mind, and spirit.
             </p>
           </div>
@@ -186,7 +186,7 @@ export default function ReikiServicesShowcase() {
         {/* Special Features Section */}
         <Reveal variant="scaleIn">
           <div className="bg-[#fdf5e9]/90 backdrop-blur-sm border border-[#4a1a11]/12 rounded-3xl p-8 md:p-10 text-center mb-16 shadow-md">
-            <h2 
+            <h2
               className="text-3xl font-bold italic text-[#4a1a11] mb-8"
               style={{ fontFamily: 'Playfair Display' }}
             >
@@ -228,17 +228,17 @@ export default function ReikiServicesShowcase() {
         {/* CTA Section */}
         <Reveal variant="fadeUp" delay={100}>
           <div className="text-center mt-14">
-            <h2 
+            <h2
               className="text-3xl font-bold italic text-[#4a1a11] mb-4"
               style={{ fontFamily: 'Playfair Display' }}
             >
               Begin Your Healing Journey Today
             </h2>
             <p className="text-[#4a1a11]/90 mb-6 max-w-2xl mx-auto">
-              Experience the transformative power of Reiki healing. Whether seeking training, 
+              Experience the transformative power of Reiki healing. Whether seeking training,
               personal healing, or spiritual growth, our certified masters are here to guide you.
             </p>
-            
+
           </div>
         </Reveal>
       </div>

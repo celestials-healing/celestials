@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   getUtf8ByteLength,
   MAX_SIGNUP_PASSWORD_BYTES,
+  validateEmailAddress,
   validatePasswordComplexity,
 } from './password-policy';
 
@@ -310,12 +311,6 @@ export async function parseJsonObjectBody(
   return { ok: true, data: rawBody as Record<string, unknown> };
 }
 
-// Enhanced email validation
-function isValidEmail(email: string): boolean {
-  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-  return emailRegex.test(email);
-}
-
 // Enhanced password validation for signup (enforces bcryptjs 72-byte UTF-8 ceiling)
 function isValidPassword(password: string): { valid: boolean; errors: string[] } {
   return validatePasswordComplexity(password);
@@ -352,11 +347,12 @@ export function validateSignupData(data: SignupData | Record<string, unknown>): 
   }
 
   // Email validation
-  const email = typeof record.email === 'string' ? record.email.trim() : '';
-  if (typeof record.email !== 'string' || !email) {
-    errors.push({ field: 'email', message: 'Email is required' });
-  } else if (email.length > 254 || !isValidEmail(email)) {
-    errors.push({ field: 'email', message: 'Please enter a valid email address' });
+  const emailResult = validateEmailAddress(record.email);
+  if (!emailResult.valid) {
+    errors.push({
+      field: 'email',
+      message: emailResult.error || 'Please enter a valid email address',
+    });
   }
 
   // Password validation
@@ -399,11 +395,12 @@ export function validateLoginData(data: LoginData | Record<string, unknown>): Va
 
   const record = data as Record<string, unknown>;
 
-  const email = typeof record.email === 'string' ? record.email.trim() : '';
-  if (typeof record.email !== 'string' || !email) {
-    errors.push({ field: 'email', message: 'Email is required' });
-  } else if (email.length > 254 || !isValidEmail(email)) {
-    errors.push({ field: 'email', message: 'Please enter a valid email address' });
+  const loginEmailResult = validateEmailAddress(record.email);
+  if (!loginEmailResult.valid) {
+    errors.push({
+      field: 'email',
+      message: loginEmailResult.error || 'Please enter a valid email address',
+    });
   }
 
   if (typeof record.password !== 'string' || !record.password) {
