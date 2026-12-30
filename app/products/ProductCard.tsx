@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Product } from "../types/product";
 import Link from "next/link";
 import { getProductDisplayPrice } from "@/lib/pricing";
@@ -12,9 +13,12 @@ const ProductCard = ({ product }: Props) => {
   return (
     <div className="rounded-2xl border border-[#4a1a11]/12 bg-[#fdf5e9]/95 p-4 shadow-[0_12px_28px_-10px_rgba(74,26,17,0.14)] hover:shadow-[0_18px_36px_-10px_rgba(74,26,17,0.24)] hover:-translate-y-1 transition-all duration-300">
       <Link href={`/products/${product._id}`} className="block overflow-hidden rounded-xl mb-4">
-        <img
+        <Image
           src={product.imageUrls[0]}
           alt={product.name}
+          width={400}
+          height={208}
+          unoptimized
           className="w-full h-52 object-cover transition-transform duration-300 hover:scale-105"
         />
       </Link>

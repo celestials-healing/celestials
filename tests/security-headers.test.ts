@@ -14,7 +14,12 @@ describe('Batch 5E — Browser Security Headers & CSP configuration', () => {
   it('disables X-Powered-By and preserves existing Cloudinary image config', () => {
     assert.equal(nextConfig.poweredByHeader, false);
     assert.equal(nextConfig.reactStrictMode, true);
-    assert.deepEqual(nextConfig.images, { domains: ['res.cloudinary.com'] });
+    assert.deepEqual(nextConfig.images, {
+      remotePatterns: [
+        { protocol: 'https', hostname: 'res.cloudinary.com' },
+        { protocol: 'https', hostname: 'images.unsplash.com' },
+      ],
+    });
     assert.equal(typeof nextConfig.headers, 'function');
   });
 

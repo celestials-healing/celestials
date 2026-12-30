@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Archive, ArchiveRestore, Pencil, Trash2 } from "lucide-react";
 import { Product } from "../../types/product";
@@ -53,16 +54,22 @@ const ProductCard = ({
 
         {thumbnailUrl ? (
           isArchived ? (
-            <img
+            <Image
               src={thumbnailUrl}
               alt={product.name || "Product image"}
+              width={400}
+              height={192}
+              unoptimized
               className="mb-4 h-48 w-full rounded-xl object-cover"
             />
           ) : (
             <Link href={`/products/${product._id}`}>
-              <img
+              <Image
                 src={thumbnailUrl}
                 alt={product.name || "Product image"}
+                width={400}
+                height={192}
+                unoptimized
                 className="mb-4 h-48 w-full rounded-xl object-cover"
               />
             </Link>

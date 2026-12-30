@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import WaveBackdrop from './WaveBackdrop';
 import Reveal from './Reveal';
 
@@ -98,10 +99,12 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
             >
               {/* Image Background */}
               <div className="relative h-48 sm:h-56 overflow-hidden">
-                <img
+                <Image
                   src={feature.image}
                   alt={feature.title}
-                  className="w-full h-full object-cover transition-transform duration-700"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover transition-transform duration-700"
                   style={{
                     transform: activeIndex === index ? 'scale(1.1)' : 'scale(1)'
                   }}
@@ -167,10 +170,12 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
                       : 'opacity-0 scale-95'
                   }`}
                 >
-                  <img
+                  <Image
                     src={feature.image}
                     alt={feature.title}
-                    className="w-full h-full object-cover"
+                    fill
+                    sizes="50vw"
+                    className="object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#4a1a11]/25 to-transparent" />
                 </div>

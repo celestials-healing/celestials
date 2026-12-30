@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, ChangeEvent, FormEvent } from 'react';
+import Image from 'next/image';
 import type { Product as AdminCourseItem } from '@/app/types/product2';
 import {
   ADMIN_CATEGORY_OPTIONS,
@@ -350,9 +351,12 @@ export default function CourseForm({
                 key={`retained-${src}-${index}`}
                 className="relative overflow-hidden rounded-lg border border-gray-300 bg-gray-50"
               >
-                <img
+                <Image
                   src={src}
                   alt={`Existing course image ${index + 1}`}
+                  width={96}
+                  height={96}
+                  unoptimized
                   className="h-24 w-24 object-cover"
                 />
                 <button
@@ -371,9 +375,12 @@ export default function CourseForm({
                 key={`new-${item.previewUrl}`}
                 className="relative overflow-hidden rounded-lg border border-[#4A1A11]/40 bg-amber-50"
               >
-                <img
+                <Image
                   src={item.previewUrl}
                   alt={`New upload ${index + 1}`}
+                  width={96}
+                  height={96}
+                  unoptimized
                   className="h-24 w-24 object-cover"
                 />
                 <span className="absolute bottom-1 left-1 rounded bg-[#4A1A11]/85 px-1.5 py-0.5 text-[10px] font-semibold text-white">

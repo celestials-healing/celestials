@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image';
 import React from 'react';
 
 export default function ReikiHero() {
@@ -46,9 +47,11 @@ export default function ReikiHero() {
           {/* Right Image */}
           <div className="relative flex items-center justify-center">
             <div className="relative rounded-3xl overflow-hidden shadow-2xl">
-              <img 
-                src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&h=900&fit=crop" 
+              <Image
+                src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800&h=900&fit=crop"
                 alt="Reiki healing energy"
+                width={800}
+                height={900}
                 className="w-full h-[500px] lg:h-[600px] object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#4D5557]/20 to-transparent"></div>

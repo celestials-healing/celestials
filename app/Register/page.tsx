@@ -1,5 +1,6 @@
 'use client'
 import { Suspense, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
@@ -224,13 +225,13 @@ function SignUpPageContent() {
     <div className="relative min-h-screen bg-gradient-to-b from-[#f6cf92] via-[#fbe8cb] to-[#fdf5e9] pb-16 sm:pb-24 overflow-hidden">
       <WaveBackdrop variant="hero" bottomColor="#f6cf92" />
 
-      <img
+      <Image
         src="/mandala.png"
         alt="Background Decorative Shape"
+        width={400}
+        height={400}
         className="pointer-events-none absolute z-0 opacity-20 pop-up"
         style={{
-          width: '400px',
-          height: '400px',
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',

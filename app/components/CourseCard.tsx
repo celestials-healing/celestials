@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Product } from "../types/product2";
 
@@ -21,9 +22,12 @@ const CourseCard = ({ product }: Props) => {
           <div className="relative w-full h-full rounded-full overflow-hidden bg-[#fdf5e9] p-5 flex flex-col items-center justify-center text-center group">
             {/* Small Circular Image or Fallback */}
             {primaryImage ? (
-              <img
+              <Image
                 src={primaryImage}
                 alt={titleText}
+                width={80}
+                height={80}
+                unoptimized
                 className="w-20 h-20 rounded-full object-cover border border-[#f6cf92] mb-3 shadow-xs"
               />
             ) : (

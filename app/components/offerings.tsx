@@ -206,10 +206,12 @@ const Carousel = () => {
                 const indexDiff = (i - activeIndex + products.length) % products.length;
 
                 return (
-                  <img
+                  <Image
                     key={i}
                     src={product.imageSrc}
                     alt={product.name}
+                    width={350}
+                    height={460}
                     onClick={() => setActiveIndex(i)}
                     className={`absolute object-cover object-center transition-all duration-500 ease-in-out rounded-2xl cursor-pointer
                       ${indexDiff === 0 ? "w-[350px] h-[460px] translate-x-12 z-30 brightness-100 border-2 border-[#f6cf92]/80 shadow-[0_22px_48px_-12px_rgba(74,26,17,0.34)]" : ""}
@@ -271,9 +273,11 @@ const Carousel = () => {
         {/* Mobile & Tablet Layout */}
         <div className="lg:hidden w-full max-w-xl">
           <div className="relative mb-7 flex justify-center">
-            <img
+            <Image
               src={products[activeIndex].imageSrc}
               alt={products[activeIndex].name}
+              width={340}
+              height={420}
               className="w-full max-w-[340px] h-[420px] rounded-2xl border-2 border-[#f6cf92]/80 shadow-[0_18px_36px_-10px_rgba(74,26,17,0.28)] object-cover object-center"
             />
           </div>

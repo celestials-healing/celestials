@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { useState } from 'react';
 
 
@@ -203,9 +204,11 @@ export default function Carousel3D() {
                 backfaceVisibility: 'hidden'
               }}
             >
-              <img
+              <Image
                 alt={item.title}
-                className="w-full h-full object-cover"
+                fill
+                unoptimized
+                className="object-cover"
                 src={item.image}
               />
             </div>

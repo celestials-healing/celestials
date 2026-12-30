@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Archive, ArchiveRestore, Pencil, Trash2 } from "lucide-react";
 import { Product } from "../../types/product2";
@@ -55,9 +56,12 @@ const CourseCard = ({
 
         <div className="mb-3 flex items-center gap-3">
           {thumbnailUrl ? (
-            <img
+            <Image
               src={thumbnailUrl}
               alt={course.title || "Course image"}
+              width={64}
+              height={64}
+              unoptimized
               className="h-16 w-16 shrink-0 rounded-full border border-[#4A1A11]/20 object-cover"
             />
           ) : (
