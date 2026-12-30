@@ -445,6 +445,8 @@ describe('Services Management Prompt 2 — Schema, Validation, Pricing Modes & H
       'utf8'
     );
     assert.match(pageSrc, /Archived Only/);
+    assert.match(pageSrc, /handlePageChange/);
+    assert.match(pageSrc, /window\.scrollTo\(\{\s*top:\s*0/);
   });
 
   it('7. Preserves exact integer rupee price (e.g. 10000) without floating-point or rounding drift', async () => {

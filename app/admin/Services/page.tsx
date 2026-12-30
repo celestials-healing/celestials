@@ -149,6 +149,13 @@ export default function AdminServicesPage() {
     }));
   };
 
+  const handlePageChange = (nextPage: number) => {
+    setQuery((prev) => ({ ...prev, page: nextPage }));
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleToggleActive = async (service: ServiceItem) => {
     if (busyServiceId) return;
     setBusyServiceId(service._id);
@@ -481,9 +488,7 @@ export default function AdminServicesPage() {
                     <button
                       type="button"
                       disabled={pagination.page <= 1 || isFetching}
-                      onClick={() =>
-                        setQuery((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }))
-                      }
+                      onClick={() => handlePageChange(Math.max(1, pagination.page - 1))}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#4a1a11]/20 px-3 py-1.5 text-xs font-semibold text-[#2c2c2c] hover:bg-[#fdf3e3] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -493,10 +498,7 @@ export default function AdminServicesPage() {
                       type="button"
                       disabled={pagination.page >= pagination.totalPages || isFetching}
                       onClick={() =>
-                        setQuery((prev) => ({
-                          ...prev,
-                          page: Math.min(pagination.totalPages, prev.page + 1),
-                        }))
+                        handlePageChange(Math.min(pagination.totalPages, pagination.page + 1))
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-[#4a1a11]/20 px-3 py-1.5 text-xs font-semibold text-[#2c2c2c] hover:bg-[#fdf3e3] disabled:cursor-not-allowed disabled:opacity-50"
                     >
