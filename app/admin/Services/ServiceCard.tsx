@@ -1,7 +1,7 @@
 'use client';
 
-import { Archive, ArchiveRestore, Clock, ListChecks, Pencil, Star, Trash2 } from 'lucide-react';
-import { getServicePricingModeLabel, type ServiceItem } from '@/lib/services-shared';
+import { Archive, ArchiveRestore, ListChecks, Pencil, Star, Trash2 } from 'lucide-react';
+import { type ServiceItem } from '@/lib/services-shared';
 
 interface ServiceCardProps {
   service: ServiceItem;
@@ -18,18 +18,21 @@ export default function ServiceCard({
   onToggleActive,
   onDelete,
 }: ServiceCardProps) {
-  const pricingLabel = getServicePricingModeLabel(service.pricingMode);
-  const previewFeatures = service.features.slice(0, 2);
-  const extraFeatureCount = Math.max(0, service.features.length - previewFeatures.length);
+  const durationText = service.duration.trim();
+  const levelText = service.level.trim();
+  const priceSizeClass =
+    service.pricingMode !== 'fixed' ? 'text-xl' : 'text-2xl';
 
   return (
     <div
-      className={`flex flex-col justify-between rounded-xl border bg-white p-4 shadow-[0_2px_8px_rgba(74,26,17,0.06)] transition hover:shadow-[0_4px_14px_rgba(74,26,17,0.1)] ${
-        service.isActive ? 'border-[#4a1a11]/15' : 'border-amber-300 bg-amber-50/35'
+      className={`flex flex-col justify-between rounded-2xl p-6 border shadow-[0_12px_28px_-10px_rgba(74,26,17,0.14)] hover:shadow-[0_18px_36px_-10px_rgba(74,26,17,0.24)] transition-all duration-500 hover:-translate-y-1.5 ${
+        service.isActive
+          ? 'border-[#4a1a11]/15 bg-white'
+          : 'border-amber-300 bg-amber-50/60'
       }`}
     >
       <div>
-        <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
               service.isActive
@@ -40,70 +43,60 @@ export default function ServiceCard({
             {service.isActive ? 'Active' : 'Archived'}
           </span>
 
-          <span className="truncate text-xs font-medium text-[#494949]">
+          <span className="truncate text-xs font-medium text-[#4a1a11]/75">
             {service.category} → {service.subcategory}
           </span>
         </div>
 
-        <div className="mb-2.5 flex items-start justify-between gap-3">
-          <h3 className="text-base font-bold text-[#2c2c2c] leading-snug">
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h3
+            className="flex-1 text-xl font-bold text-[#4a1a11] leading-snug"
+            style={{ fontFamily: 'Playfair Display' }}
+          >
             {service.title}
           </h3>
           <div className="shrink-0 text-right">
-            <p className="text-sm font-bold text-[#541b0c]">{service.displayPrice}</p>
-            <p className="text-[11px] font-medium text-[#494949]">{pricingLabel}</p>
+            <div
+              className={`${priceSizeClass} font-bold text-[#541b0c]`}
+              style={{ fontFamily: 'Playfair Display' }}
+            >
+              {service.displayPrice}
+            </div>
+            {durationText && (
+              <div className="text-xs text-[#4a1a11]/75">{durationText}</div>
+            )}
           </div>
         </div>
 
-        {(service.level || service.duration) && (
-          <div className="mb-2.5 flex flex-wrap items-center gap-2">
-            {service.level && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#f6cf92]/45 px-2.5 py-0.5 text-[11px] font-semibold text-[#4a1a11]">
-                <Star className="h-3 w-3 text-[#541b0c]" aria-hidden="true" />
-                {service.level}
-              </span>
-            )}
-            {service.duration && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#494949]">
-                <Clock className="h-3 w-3" aria-hidden="true" />
-                {service.duration}
-              </span>
-            )}
+        {levelText && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#f6cf92]/45 px-3 py-1 text-xs font-medium text-[#4a1a11]">
+              <Star className="h-3 w-3 text-[#541b0c]" aria-hidden="true" />
+              {levelText}
+            </span>
           </div>
         )}
 
-        <p className="mb-3 line-clamp-2 text-xs leading-relaxed text-[#494949]">
+        <p className="mb-4 line-clamp-3 text-sm leading-relaxed text-[#4a1a11]/85">
           {service.description || 'No description provided.'}
         </p>
+      </div>
 
+      <div className="mt-auto">
         {service.features.length > 0 && (
-          <div className="mb-3 rounded-lg border border-[#4a1a11]/10 bg-[#fdf5e9]/60 px-2.5 py-2">
-            <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-[#541b0c]">
-              <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
+          <div className="mb-4 rounded-xl border border-[#4a1a11]/10 bg-[#fdf5e9]/75 px-3 py-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#541b0c]">
+              <ListChecks className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {service.features.length}{' '}
                 {service.features.length === 1 ? 'Highlight' : 'Highlights'}
               </span>
             </div>
-            <ul className="space-y-0.5">
-              {previewFeatures.map((feat, idx) => (
-                <li key={idx} className="flex items-center gap-1.5 text-[11px] text-[#2c2c2c]">
-                  <span className="h-1 w-1 shrink-0 rounded-full bg-[#cf985c]" aria-hidden="true" />
-                  <span className="truncate">{feat}</span>
-                </li>
-              ))}
-              {extraFeatureCount > 0 && (
-                <li className="text-[11px] font-medium text-[#494949]">
-                  +{extraFeatureCount} more
-                </li>
-              )}
-            </ul>
           </div>
         )}
-      </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#4a1a11]/10 pt-2.5">
-        <span className="text-[11px] font-medium text-[#494949]">
+        <div className="flex items-center justify-between gap-2 border-t border-[#4a1a11]/12 pt-3">
+        <span className="text-xs font-medium text-[#4a1a11]/75">
           Order: {service.sortOrder}
         </span>
 
@@ -150,6 +143,7 @@ export default function ServiceCard({
           >
             <Trash2 className="h-5 w-5" aria-hidden="true" />
           </button>
+        </div>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import ReikiServicesShowcase from '../app/courses/Courses';
 import AstrologyServicesShowcase from '../app/Astrology/Courses';
 import YogaServicesShowcase from '../app/Yoga/courses';
+import PublicServiceCard from '../app/components/PublicServiceCard';
 import {
   getPublicServicesByCategory,
   groupPublicServicesBySubcategory,
@@ -360,5 +361,177 @@ describe('User Portal Rendered Service Cards Verification (All 3 Sections & 15 S
 
     const servicesSrc = fs.readFileSync(path.join(repoRoot, 'lib/services.ts'), 'utf8');
     assert.match(servicesSrc, /revalidatePublicServiceRoutes/);
+  });
+
+  it('4. Renders duration only under price and displays level badge only when level is non-empty', () => {
+    const withLevelHtml = renderWithRouter(
+      React.createElement(PublicServiceCard, {
+        index: 0,
+        service: {
+          _id: '6760ffffffffffffffff0101',
+          catalogId: null,
+          title: 'Levelled Reiki Session',
+          category: 'Reiki',
+          subcategory: 'Healing Services',
+          description: 'Guided healing support',
+          duration: '7-Day Package',
+          level: 'Practitioner',
+          features: ['Feature One'],
+          pricingMode: 'fixed',
+          price: 14000,
+          displayPrice: '₹14,000',
+          sortOrder: 1,
+        },
+      })
+    );
+
+    assert.equal(countOccurrences(withLevelHtml, '7-Day Package'), 1);
+    assert.equal(countOccurrences(withLevelHtml, 'Practitioner'), 1);
+    assert.ok(withLevelHtml.includes('<svg'));
+
+    const withoutLevelHtml = renderWithRouter(
+      React.createElement(PublicServiceCard, {
+        index: 0,
+        service: {
+          _id: '6760ffffffffffffffff0102',
+          catalogId: null,
+          title: 'No Level Reiki Session',
+          category: 'Reiki',
+          subcategory: 'Healing Services',
+          description: 'Guided healing support',
+          duration: '90 Mins',
+          level: '   ',
+          features: ['Feature One'],
+          pricingMode: 'fixed',
+          price: 5000,
+          displayPrice: '₹5,000',
+          sortOrder: 2,
+        },
+      })
+    );
+
+    assert.equal(countOccurrences(withoutLevelHtml, '90 Mins'), 1);
+    assert.ok(!withoutLevelHtml.includes('bg-[#f6cf92]/45'));
+    assert.ok(!withoutLevelHtml.includes('<svg'));
+
+    const duplicateDurationAsLevelHtml = renderWithRouter(
+      React.createElement(PublicServiceCard, {
+        index: 0,
+        service: {
+          _id: '6760ffffffffffffffff0103',
+          catalogId: null,
+          title: 'Distance Reiki Healing',
+          category: 'Reiki',
+          subcategory: 'Healing Services',
+          description: 'Via Zoom, phone, or Reiki grid',
+          duration: 'Per Session',
+          level: 'Per session',
+          features: ['Remote healing'],
+          pricingMode: 'fixed',
+          price: 4000,
+          displayPrice: '₹4,000',
+          sortOrder: 3,
+        },
+      })
+    );
+
+    assert.equal(countOccurrences(duplicateDurationAsLevelHtml, 'Per Session'), 1);
+    assert.equal(countOccurrences(duplicateDurationAsLevelHtml, 'Per session'), 0);
+    assert.ok(!duplicateDurationAsLevelHtml.includes('bg-[#f6cf92]/45'));
+    assert.ok(!duplicateDurationAsLevelHtml.includes('<svg'));
+
+    const hrVariantDuplicateHtml = renderWithRouter(
+      React.createElement(PublicServiceCard, {
+        index: 0,
+        service: {
+          _id: '6760ffffffffffffffff0104',
+          catalogId: null,
+          title: 'Vedic Astrology Consultations',
+          category: 'Astrology',
+          subcategory: 'Core Consultations',
+          description: 'Consultation',
+          duration: '1 Hr Consultation',
+          level: '1-hour consultation',
+          features: ['Report'],
+          pricingMode: 'fixed',
+          price: 21000,
+          displayPrice: '₹21,000',
+          sortOrder: 4,
+        },
+      })
+    );
+
+    assert.equal(countOccurrences(hrVariantDuplicateHtml, '1 Hr Consultation'), 1);
+    assert.equal(countOccurrences(hrVariantDuplicateHtml, '1-hour consultation'), 0);
+    assert.ok(!hrVariantDuplicateHtml.includes('bg-[#f6cf92]/45'));
+
+    const contactPerClassHtml = renderWithRouter(
+      React.createElement(PublicServiceCard, {
+        index: 0,
+        service: {
+          _id: '6760ffffffffffffffff0105',
+          catalogId: null,
+          title: 'Beginner Yoga Classes',
+          category: 'Yoga',
+          subcategory: 'Core Yoga Classes',
+          description: 'Foundational poses',
+          duration: 'Per Class',
+          level: 'Beginner',
+          features: ['Breathing'],
+          pricingMode: 'contact',
+          price: 0,
+          displayPrice: 'Contact Us',
+          sortOrder: 5,
+        },
+      })
+    );
+    assert.equal(countOccurrences(contactPerClassHtml, 'Per Class'), 0);
+    assert.ok(contactPerClassHtml.includes('bg-[#f6cf92]/45'));
+    assert.equal(countOccurrences(contactPerClassHtml, 'Beginner'), 2);
+
+    const contactPerSessionHtml = renderWithRouter(
+      React.createElement(PublicServiceCard, {
+        index: 0,
+        service: {
+          _id: '6760ffffffffffffffff0106',
+          catalogId: null,
+          title: 'Hatha Yoga',
+          category: 'Yoga',
+          subcategory: 'Core Yoga Classes',
+          description: 'Traditional balance',
+          duration: 'Per Session',
+          level: 'All levels',
+          features: ['Alignment'],
+          pricingMode: 'contact',
+          price: 0,
+          displayPrice: 'Contact Us',
+          sortOrder: 6,
+        },
+      })
+    );
+    assert.equal(countOccurrences(contactPerSessionHtml, 'Per Session'), 0);
+    assert.equal(countOccurrences(contactPerSessionHtml, 'All levels'), 1);
+
+    const contactHoursKeptHtml = renderWithRouter(
+      React.createElement(PublicServiceCard, {
+        index: 0,
+        service: {
+          _id: '6760ffffffffffffffff0107',
+          catalogId: null,
+          title: 'Yoga Teacher Training (200 hours)',
+          category: 'Yoga',
+          subcategory: 'Retreats & Certifications',
+          description: 'Foundational 200-hour YTT',
+          duration: '200 Hours',
+          level: 'Certification',
+          features: ['Teaching methodology'],
+          pricingMode: 'contact',
+          price: 0,
+          displayPrice: 'Contact Us',
+          sortOrder: 7,
+        },
+      })
+    );
+    assert.equal(countOccurrences(contactHoursKeptHtml, '200 Hours'), 1);
   });
 });

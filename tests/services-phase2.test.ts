@@ -437,6 +437,9 @@ describe('Services Management Prompt 2 — Schema, Validation, Pricing Modes & H
     assert.match(cardSrc, /ArchiveRestore/);
     assert.doesNotMatch(cardSrc, /\bPower\b/);
     assert.match(cardSrc, /'Archived'/);
+    assert.doesNotMatch(cardSrc, /getServicePricingModeLabel|pricingLabel/);
+    assert.match(cardSrc, /service\.displayPrice[\s\S]*?durationText/);
+    assert.doesNotMatch(cardSrc, /previewFeatures|extraFeatureCount|\+.*more/);
     const pageSrc = fs.readFileSync(
       path.join(root, 'app/admin/Services/page.tsx'),
       'utf8'

@@ -1,11 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Clock, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import CheckoutButton from './CheckoutButton';
 import {
   resolvePublicServiceCtaAction,
+  resolvePublicServiceDurationLabel,
+  resolvePublicServiceLevelBadge,
   type PublicServiceCardItem,
 } from '@/lib/public-services-shared';
 
@@ -20,6 +22,11 @@ export default function PublicServiceCard({
 }: PublicServiceCardProps) {
   const router = useRouter();
   const cta = resolvePublicServiceCtaAction(service);
+  const durationText = resolvePublicServiceDurationLabel(
+    service.duration,
+    service.pricingMode
+  );
+  const levelText = resolvePublicServiceLevelBadge(service.level, service.duration);
   const priceSizeClass =
     service.category === 'Yoga' && service.pricingMode !== 'fixed'
       ? 'text-xl'
@@ -50,26 +57,18 @@ export default function PublicServiceCard({
             >
               {service.displayPrice}
             </div>
-            {service.duration && (
-              <div className="text-xs text-[#4a1a11]/75">{service.duration}</div>
+            {durationText && (
+              <div className="text-xs text-[#4a1a11]/75">{durationText}</div>
             )}
           </div>
         </div>
 
-        {(service.level || service.duration) && (
+        {levelText && (
           <div className="flex items-center gap-4 mb-4">
-            {service.level && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#f6cf92]/45 text-[#4a1a11] rounded-full text-xs font-medium">
-                <Star className="w-3 h-3 text-[#541b0c]" />
-                {service.level}
-              </span>
-            )}
-            {service.duration && (
-              <span className="inline-flex items-center gap-1 text-[#4a1a11]/80 text-xs">
-                <Clock className="w-3 h-3" />
-                {service.duration}
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#f6cf92]/45 text-[#4a1a11] rounded-full text-xs font-medium">
+              <Star className="w-3 h-3 text-[#541b0c]" />
+              {levelText}
+            </span>
           </div>
         )}
 

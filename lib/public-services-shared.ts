@@ -226,3 +226,67 @@ export function resolvePublicServiceCtaAction(
 
   return { kind: 'contact', isTemporaryCheckoutFallback: false };
 }
+
+function normalizeBadgeComparisonLabel(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/\bhrs?\b/g, 'hour')
+    .replace(/\bhours\b/g, 'hour')
+    .replace(/\bmins?\b/g, 'minute')
+    .replace(/\bminutes\b/g, 'minute')
+    .replace(/[-_\s]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Returns the level badge label to display on a public service card,
+ * hiding empty values and suppressing legacy duration strings stored in `level`
+ * so duration renders only under the price.
+ */
+export function resolvePublicServiceLevelBadge(
+  level: string,
+  duration: string
+): string {
+  const trimmedLevel = typeof level === 'string' ? level.trim() : '';
+  if (!trimmedLevel) {
+    return '';
+  }
+
+  const trimmedDuration = typeof duration === 'string' ? duration.trim() : '';
+  if (
+    trimmedDuration &&
+    normalizeBadgeComparisonLabel(trimmedLevel) ===
+      normalizeBadgeComparisonLabel(trimmedDuration)
+  ) {
+    return '';
+  }
+
+  return trimmedLevel;
+}
+
+const CONTACT_GENERIC_PER_UNIT_REGEX =
+  /^per\s+(?:class|session)(?:\s*\/\s*(?:class|session))?$/i;
+
+/**
+ * Returns the duration text displayed beneath the price on a public card,
+ * omitting generic "Per Class" / "Per Session" unit labels on Contact Us cards.
+ */
+export function resolvePublicServiceDurationLabel(
+  duration: string,
+  pricingMode: ServicePricingMode
+): string {
+  const trimmedDuration = typeof duration === 'string' ? duration.trim() : '';
+  if (!trimmedDuration) {
+    return '';
+  }
+
+  if (
+    pricingMode === 'contact' &&
+    CONTACT_GENERIC_PER_UNIT_REGEX.test(trimmedDuration)
+  ) {
+    return '';
+  }
+
+  return trimmedDuration;
+}
