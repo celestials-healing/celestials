@@ -1,10 +1,11 @@
-import mongoose, { Schema, Document, Types } from "mongoose";
+import mongoose, { Schema, Document, Model, Types } from "mongoose";
 
 export const PAYMENT_ITEM_TYPES = [
   "product",
   "course",
   "reiki-service",
   "astrology-service",
+  "yoga-service",
 ] as const;
 
 export type PaymentItemType = (typeof PAYMENT_ITEM_TYPES)[number];
@@ -19,6 +20,8 @@ export interface IPayment extends Document {
   itemType?: PaymentItemType;
   itemId?: string;
   status: string;
+  confirmationEmailSentAt?: Date;
+  adminSeenAt?: Date;
   createdAt: Date;
 }
 
@@ -36,6 +39,8 @@ export const PaymentSchema: Schema = new Schema({
   },
   itemId: { type: String, required: false },
   status: { type: String, required: true },
+  confirmationEmailSentAt: { type: Date, required: false },
+  adminSeenAt: { type: Date, required: false },
   createdAt: { type: Date, default: Date.now },
 });
 
@@ -45,5 +50,28 @@ PaymentSchema.index(
   { unique: true, partialFilterExpression: { status: "SUCCESS" } }
 );
 
-export default mongoose.models.Payment ||
+const existingPaymentModel = mongoose.models.Payment as Model<IPayment> | undefined;
+if (existingPaymentModel) {
+  if (!existingPaymentModel.schema.path("adminSeenAt")) {
+    existingPaymentModel.schema.add({ adminSeenAt: { type: Date, required: false } });
+  }
+  const itemTypePath = existingPaymentModel.schema.path("itemType") as
+    | { enumValues?: string[] }
+    | undefined;
+  if (
+    !itemTypePath ||
+    !Array.isArray(itemTypePath.enumValues) ||
+    !itemTypePath.enumValues.includes("yoga-service")
+  ) {
+    existingPaymentModel.schema.add({
+      itemType: {
+        type: String,
+        enum: PAYMENT_ITEM_TYPES,
+        required: false,
+      },
+    });
+  }
+}
+
+export default existingPaymentModel ||
   mongoose.model<IPayment>("Payment", PaymentSchema);

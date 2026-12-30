@@ -74,7 +74,7 @@ describe('Prompt 3 — Services, Admin Payments, Checkout & Functional Regressio
       makeReq('http://localhost:3000/api/services', 'POST', {
         title: 'Reiki Healing Session',
         category: 'Reiki',
-        subcategory: 'Energy Work',
+        subcategory: 'Healing Services',
         description: 'Calming 60 minute session',
         price: 1500,
         images: [],
@@ -336,6 +336,47 @@ describe('Prompt 3 — Services, Admin Payments, Checkout & Functional Regressio
       'Vedic Astrology Consultations'
     );
 
+    // Search merges dynamic DB service identifiers alongside static catalog matches
+    let capturedFilterIds: string[] = [];
+    const customServiceId = '507f1f77bcf86cd799439444';
+    const dynamicSearchRes = await handleGetAdminPayments(
+      makeReq('http://localhost:3000/api/razorpay/Payments?search=Quantum'),
+      {
+        requireAdminAuth: okAdminAuth,
+        connectDb: async () => undefined,
+        findMatchingServiceIdentifiers: async (searchTerm) => {
+          assert.equal(searchTerm, 'Quantum');
+          return [customServiceId];
+        },
+        fetchPage: async (filter) => {
+          const itemIdClause = filter.$or?.find((c) => Array.isArray(c.itemId?.$in));
+          capturedFilterIds = itemIdClause?.itemId?.$in ?? [];
+          return {
+            payments: [
+              {
+                _id: 'pay_custom_1',
+                orderId: 'order_custom_1',
+                paymentId: 'pay_custom_1',
+                amount: 7500,
+                userEmail: 'seeker@example.com',
+                userName: 'Seeker',
+                itemType: 'reiki-service',
+                itemId: customServiceId,
+                itemName: 'Quantum Chakra Alignment',
+                status: 'SUCCESS',
+                createdAt: new Date().toISOString(),
+              },
+            ],
+            totalCount: 1,
+          };
+        },
+      }
+    );
+    assert.equal(dynamicSearchRes.status, 200);
+    assert.ok(capturedFilterIds.includes(customServiceId));
+    const dynamicSearchJson = await dynamicSearchRes.json();
+    assert.equal(dynamicSearchJson.payments[0].itemName, 'Quantum Chakra Alignment');
+
     // Admin Payments page includes pagination, search, status filter, Service Name column, and reconcile action
     const paymentPageSrc = fs.readFileSync(
       path.join(ROOT, 'app', 'admin', 'Payment', 'page.tsx'),
@@ -357,12 +398,17 @@ describe('Prompt 3 — Services, Admin Payments, Checkout & Functional Regressio
     assert.doesNotMatch(checkoutSrc, /7303089983/);
     assert.match(checkoutSrc, /contact\?:\s*string/);
 
-    // Yoga cards navigate to ContactUs without broken handlers
+    // Yoga cards delegate safely to PublicServiceCard with ContactUs navigation
     const yogaCoursesSrc = fs.readFileSync(
       path.join(ROOT, 'app', 'Yoga', 'courses.tsx'),
       'utf8'
     );
-    assert.match(yogaCoursesSrc, /router\.push\(["']\/ContactUs["']\)/);
+    const publicServiceCardSrc = fs.readFileSync(
+      path.join(ROOT, 'app', 'components', 'PublicServiceCard.tsx'),
+      'utf8'
+    );
+    assert.match(yogaCoursesSrc, /PublicServiceCard/);
+    assert.match(publicServiceCardSrc, /router\.push\(["']\/ContactUs["']\)/);
 
     // Footer has no newsletter form
     const footerSrc = fs.readFileSync(

@@ -1,4 +1,8 @@
 import { getServiceById, type ServiceDomain } from './service-catalog';
+import {
+  resolveNormalizedPricingMode,
+  type CanonicalServiceCategoryName,
+} from './services-shared';
 
 export type PricingErrorCode =
   | 'INVALID_AMOUNT'
@@ -54,6 +58,38 @@ export interface ResolvedServicePrice {
   name: string;
   domain: ServiceDomain;
   categoryKey: string;
+  amountRupees: number;
+  amountPaise: number;
+}
+
+export interface DbServicePricingInput {
+  _id?: unknown;
+  catalogId?: string | null;
+  title?: string | null;
+  category?: string | null;
+  pricingMode?: unknown;
+  price?: unknown;
+  isActive?: boolean | null;
+}
+
+export type ServicePaymentCategoryKey = 'reiki-service' | 'astrology-service' | 'yoga-service';
+
+const CATEGORY_TO_PAYMENT_KEY: Record<CanonicalServiceCategoryName, ServicePaymentCategoryKey> = {
+  Reiki: 'reiki-service',
+  Astrology: 'astrology-service',
+  Yoga: 'yoga-service',
+};
+
+export interface ResolveDbServicePriceOptions {
+  expectedCategory: CanonicalServiceCategoryName;
+  requireActive?: boolean;
+}
+
+export interface ResolvedDbServicePrice {
+  serviceId: string;
+  name: string;
+  category: CanonicalServiceCategoryName;
+  categoryKey: ServicePaymentCategoryKey;
   amountRupees: number;
   amountPaise: number;
 }
@@ -255,6 +291,69 @@ export function resolveServicePrice(serviceId: unknown): ResolvedServicePrice {
     name: service.name,
     domain: service.domain,
     categoryKey: service.categoryKey,
+    amountRupees: amountPaise / 100,
+    amountPaise,
+  };
+}
+
+/**
+ * Validates and resolves authoritative checkout pricing for a Service document loaded from MongoDB.
+ */
+export function resolveDbServicePrice(
+  service: DbServicePricingInput,
+  options: ResolveDbServicePriceOptions
+): ResolvedDbServicePrice {
+  const catalogId = typeof service.catalogId === 'string' ? service.catalogId.trim() : '';
+  const mongoId =
+    service._id !== undefined && service._id !== null ? String(service._id).trim() : '';
+  const resolvedId = catalogId || mongoId || 'unknown';
+
+  if (options.requireActive !== false && service.isActive !== true) {
+    throw new PricingValidationError(
+      'SERVICE_NOT_PURCHASABLE',
+      `Service "${resolvedId}" is not currently active`
+    );
+  }
+
+  if (service.category !== options.expectedCategory) {
+    throw new PricingValidationError(
+      'SERVICE_NOT_PURCHASABLE',
+      `Service "${resolvedId}" does not match expected category "${options.expectedCategory}"`
+    );
+  }
+
+  const title = typeof service.title === 'string' ? service.title.trim() : '';
+  if (!title) {
+    throw new PricingValidationError(
+      'SERVICE_NOT_PURCHASABLE',
+      `Service "${resolvedId}" is missing a valid title`
+    );
+  }
+
+  const mode = resolveNormalizedPricingMode(service.pricingMode, service.price);
+  if (
+    mode !== 'fixed' ||
+    typeof service.price !== 'number' ||
+    !Number.isFinite(service.price) ||
+    service.price <= 0
+  ) {
+    throw new PricingValidationError(
+      'SERVICE_NOT_PURCHASABLE',
+      `Service "${resolvedId}" is not available for online purchase`
+    );
+  }
+
+  const amountPaise = rupeesToPaise(
+    service.price,
+    `Service price (${resolvedId})`,
+    'INVALID_AMOUNT'
+  );
+
+  return {
+    serviceId: resolvedId,
+    name: title,
+    category: options.expectedCategory,
+    categoryKey: CATEGORY_TO_PAYMENT_KEY[options.expectedCategory],
     amountRupees: amountPaise / 100,
     amountPaise,
   };

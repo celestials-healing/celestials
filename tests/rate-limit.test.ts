@@ -656,6 +656,18 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
 
   it('9. POST /api/razorpay/order enforces RAZORPAY_ORDER_USER (10/10m) & preserves server pricing', async () => {
     const orderDeps = {
+      findServiceByIdentifier: async (id: string) =>
+        id === 'reiki-training-reiki-level-1-2'
+          ? {
+              _id: '507f1f77bcf86cd799439101',
+              catalogId: 'reiki-training-reiki-level-1-2',
+              title: 'Reiki Level 1 & 2',
+              category: 'Reiki',
+              pricingMode: 'fixed',
+              price: 44000,
+              isActive: true,
+            }
+          : null,
       getRazorpayCredentials: () => ({ keyId: 'rzp_test_key', keySecret: 'rzp_test_secret' }),
       createGatewayOrder: async (opts: { amount: number; currency: string }) => ({
         id: `order_test_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,

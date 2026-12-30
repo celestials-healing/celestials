@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Types } from "mongoose";
+import mongoose, { Schema, Document, Model, Types } from "mongoose";
 import { PAYMENT_ITEM_TYPES, type PaymentItemType } from "./Payment";
 
 export const PAYMENT_ORDER_STATUSES = ["CREATED", "PAID", "FAILED"] as const;
@@ -88,5 +88,27 @@ export const PaymentOrderSchema = new Schema<IPaymentOrder>(
 PaymentOrderSchema.index({ orderId: 1 }, { unique: true });
 PaymentOrderSchema.index({ status: 1, lastReconciledAt: 1, createdAt: 1 });
 
-export default mongoose.models.PaymentOrder ||
+const existingPaymentOrderModel = mongoose.models.PaymentOrder as
+  | Model<IPaymentOrder>
+  | undefined;
+if (existingPaymentOrderModel) {
+  const itemTypePath = existingPaymentOrderModel.schema.path("itemType") as
+    | { enumValues?: string[] }
+    | undefined;
+  if (
+    !itemTypePath ||
+    !Array.isArray(itemTypePath.enumValues) ||
+    !itemTypePath.enumValues.includes("yoga-service")
+  ) {
+    existingPaymentOrderModel.schema.add({
+      itemType: {
+        type: String,
+        enum: PAYMENT_ITEM_TYPES,
+        required: true,
+      },
+    });
+  }
+}
+
+export default existingPaymentOrderModel ||
   mongoose.model<IPaymentOrder>("PaymentOrder", PaymentOrderSchema);

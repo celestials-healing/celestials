@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { apiClient } from "@/lib/api-client";
 import {
   ChartBarIcon,
   SparklesIcon,
@@ -18,6 +19,7 @@ interface SidebarItemProps {
   label: string;
   href: string;
   active: boolean;
+  badgeCount?: number;
   onNavigate?: () => void;
 }
 
@@ -26,6 +28,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   label,
   href,
   active,
+  badgeCount,
   onNavigate,
 }) => {
   return (
@@ -42,6 +45,18 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
     >
       <span className="shrink-0">{icon}</span>
       <span className="ml-3 truncate">{label}</span>
+      {typeof badgeCount === "number" && badgeCount > 0 && (
+        <span
+          aria-label={`${badgeCount} new payment${badgeCount === 1 ? "" : "s"}`}
+          className={`ml-auto inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums shadow-xs ${
+            active
+              ? "bg-[#f6cf92] text-[#541b0c]"
+              : "bg-[#541b0c] text-[#fdf5e9]"
+          }`}
+        >
+          {badgeCount > 99 ? "99+" : badgeCount}
+        </span>
+      )}
     </Link>
   );
 };
@@ -53,6 +68,58 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const pathname = usePathname() || "/admin";
+  const isPaymentsRoute = pathname.startsWith("/admin/Payment");
+  const [unseenPaymentsCount, setUnseenPaymentsCount] = useState(0);
+  const unreadSeqRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadUnreadCount = async () => {
+      const seq = ++unreadSeqRef.current;
+      try {
+        const res = await fetch("/api/razorpay/Payments/unread", {
+          credentials: "include",
+          headers: apiClient.getAuthHeaders(),
+          cache: "no-store",
+        });
+        if (!active || seq !== unreadSeqRef.current || !res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (
+          active &&
+          seq === unreadSeqRef.current &&
+          data?.success &&
+          typeof data.unseenCount === "number"
+        ) {
+          setUnseenPaymentsCount(Math.max(0, Math.trunc(data.unseenCount)));
+        }
+      } catch {
+        // Leave badge unchanged on transient background fetch failures
+      }
+    };
+
+    if (isPaymentsRoute) {
+      unreadSeqRef.current += 1;
+    } else {
+      void loadUnreadCount();
+    }
+
+    const handleUnseenUpdated = (event: Event) => {
+      const custom = event as CustomEvent<{ unseenCount?: unknown }>;
+      unreadSeqRef.current += 1;
+      if (typeof custom.detail?.unseenCount === "number") {
+        setUnseenPaymentsCount(Math.max(0, Math.trunc(custom.detail.unseenCount)));
+      } else if (!isPaymentsRoute) {
+        void loadUnreadCount();
+      }
+    };
+
+    window.addEventListener("celestials:payments-unseen-updated", handleUnseenUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener("celestials:payments-unseen-updated", handleUnseenUpdated);
+    };
+  }, [isPaymentsRoute, pathname]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,7 +161,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
       label: "Payments",
       href: "/admin/Payment",
       icon: <CreditCardIcon className="h-5 w-5" />,
-      active: pathname.startsWith("/admin/Payment"),
+      active: isPaymentsRoute,
+      badgeCount: isPaymentsRoute ? 0 : unseenPaymentsCount,
     },
     {
       label: "Messages",
@@ -160,6 +228,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                   label={item.label}
                   href={item.href}
                   active={item.active}
+                  badgeCount={item.badgeCount}
                   onNavigate={closeMobileDrawer}
                 />
               ))}

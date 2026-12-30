@@ -26,6 +26,7 @@ interface Payment {
   itemId?: string;
   itemName?: string;
   status: string;
+  isNew?: boolean;
   createdAt: string;
 }
 
@@ -64,9 +65,15 @@ export default function PaymentPage() {
     message: string;
   } | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [loadedMeta, setLoadedMeta] = useState<{
+    serverTime: string | null;
+    unseenCount: number;
+  }>({ serverTime: null, unseenCount: 0 });
 
   const controllerRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
+  const markedSeenIdsRef = useRef<Set<string>>(new Set());
+  const markedSnapshotRef = useRef<string | null>(null);
 
   useEffect(() => {
     const trimmed = searchInput.trim();
@@ -124,6 +131,10 @@ export default function PaymentPage() {
 
         if (res.ok && data.success && Array.isArray(data.payments)) {
           setPayments(data.payments);
+          setLoadedMeta({
+            serverTime: typeof data.serverTime === "string" ? data.serverTime : null,
+            unseenCount: typeof data.unseenCount === "number" ? data.unseenCount : 0,
+          });
           if (data.pagination) {
             setPagination({
               page: Number(data.pagination.page) || page,
@@ -154,6 +165,71 @@ export default function PaymentPage() {
       controller.abort();
     };
   }, [page, limit, searchQuery, statusFilter, refreshToken]);
+
+  useEffect(() => {
+    if (isFetching || error) return;
+
+    const unseenIds = payments
+      .filter((p) => p.isNew === true && !markedSeenIdsRef.current.has(p._id))
+      .map((p) => p._id);
+
+    const isUnfiltered = !searchQuery && statusFilter === "all";
+    const snapshotKey =
+      isUnfiltered && loadedMeta.serverTime && loadedMeta.unseenCount > 0
+        ? loadedMeta.serverTime
+        : null;
+    const shouldMarkSnapshot =
+      Boolean(snapshotKey) && markedSnapshotRef.current !== snapshotKey;
+
+    if (unseenIds.length === 0 && !shouldMarkSnapshot) return;
+
+    for (const id of unseenIds) {
+      markedSeenIdsRef.current.add(id);
+    }
+    if (shouldMarkSnapshot && snapshotKey) {
+      markedSnapshotRef.current = snapshotKey;
+    }
+
+    const markVisibleAsSeen = async () => {
+      try {
+        const res = await fetch("/api/razorpay/Payments/unread", {
+          method: "POST",
+          credentials: "include",
+          headers: apiClient.getAuthHeaders(true),
+          body: JSON.stringify({
+            ...(unseenIds.length > 0 ? { seenIds: unseenIds } : {}),
+            ...(shouldMarkSnapshot && snapshotKey ? { markAllBefore: snapshotKey } : {}),
+          }),
+        });
+        if (!res.ok) {
+          for (const id of unseenIds) {
+            markedSeenIdsRef.current.delete(id);
+          }
+          if (shouldMarkSnapshot) {
+            markedSnapshotRef.current = null;
+          }
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (data?.success && typeof data.unseenCount === "number") {
+          window.dispatchEvent(
+            new CustomEvent("celestials:payments-unseen-updated", {
+              detail: { unseenCount: data.unseenCount },
+            })
+          );
+        }
+      } catch {
+        for (const id of unseenIds) {
+          markedSeenIdsRef.current.delete(id);
+        }
+        if (shouldMarkSnapshot) {
+          markedSnapshotRef.current = null;
+        }
+      }
+    };
+
+    void markVisibleAsSeen();
+  }, [payments, isFetching, error, searchQuery, statusFilter, loadedMeta]);
 
   const handleReconcilePending = async () => {
     if (reconcileBusy) return;
@@ -426,7 +502,16 @@ export default function PaymentPage() {
                     <tbody className="divide-y divide-[#4a1a11]/10">
                       {payments.map((p) => (
                         <tr key={p._id} className="transition-colors hover:bg-[#fdf5e9]/75">
-                          <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-[#2c2c2c]">{p.orderId}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-[#2c2c2c]">
+                            <div className="flex items-center gap-2">
+                              <span>{p.orderId}</span>
+                              {p.isNew && (
+                                <span className="inline-flex items-center rounded-full border border-[#cf985c] bg-[#f6cf92]/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#541b0c]">
+                                  New
+                                </span>
+                              )}
+                            </div>
+                          </td>
                           <td className="whitespace-nowrap px-4 py-3 text-sm text-[#494949]">{p.paymentId}</td>
                           <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-[#2c2c2c]">
                             ₹{p.amount.toLocaleString("en-IN")}

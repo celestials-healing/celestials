@@ -7,14 +7,15 @@ import { connectToDatabase } from './mongodb';
 import {
   PricingValidationError,
   resolveCoursePrice,
+  resolveDbServicePrice,
   resolveProductPrice,
-  resolveServicePrice,
   rupeesToPaise,
 } from './pricing';
-import { getServiceById, ServiceCatalogError } from './service-catalog';
+import type { CanonicalServiceCategoryName } from './services-shared';
 import Course from '../models/Course';
 import PaymentOrder, { type PaymentOrderStatus } from '../models/PaymentOrder';
 import Product from '../models/Product';
+import Service from '../models/Service';
 import User from '../models/User';
 import {
   enforceRateLimits,
@@ -33,7 +34,14 @@ export const VALID_ORDER_ITEM_TYPES = [
   'course',
   'reiki-service',
   'astrology-service',
+  'yoga-service',
 ] as const;
+
+const SERVICE_ITEM_TYPE_TO_CATEGORY = {
+  'reiki-service': 'Reiki',
+  'astrology-service': 'Astrology',
+  'yoga-service': 'Yoga',
+} as const;
 
 export type OrderItemType = (typeof VALID_ORDER_ITEM_TYPES)[number];
 
@@ -70,6 +78,18 @@ export interface OrderCourseRecord {
   discountedPrice?: unknown;
   isArchived?: boolean;
 }
+
+export interface OrderServiceRecord {
+  _id: { toString(): string } | string;
+  catalogId?: string | null;
+  title?: string;
+  category?: CanonicalServiceCategoryName | string;
+  pricingMode?: unknown;
+  price?: unknown;
+  isActive?: boolean;
+}
+
+const SERVICE_CATALOG_ID_REGEX = /^[a-z0-9][a-z0-9-]{1,127}$/i;
 
 export interface RazorpayOrderCreateOptions {
   amount: number;
@@ -128,6 +148,7 @@ export interface RazorpayOrderDependencies {
   findUserById: (id: string) => Promise<OrderUserRecord | null>;
   findProductById: (id: string) => Promise<OrderProductRecord | null>;
   findCourseById: (id: string) => Promise<OrderCourseRecord | null>;
+  findServiceByIdentifier?: (identifier: string) => Promise<OrderServiceRecord | null>;
   getRazorpayCredentials: () => { keyId: string | null; keySecret: string | null };
   createGatewayOrder: (
     options: RazorpayOrderCreateOptions,
@@ -165,6 +186,27 @@ const defaultDependencies: RazorpayOrderDependencies = {
     Course.findById(id)
       .select('_id title originalPrice discountedPrice isArchived')
       .lean<OrderCourseRecord | null>(),
+  findServiceByIdentifier: async (identifier) => {
+    const trimmed = identifier.trim();
+    if (!trimmed) return null;
+
+    if (mongoose.Types.ObjectId.isValid(trimmed)) {
+      const byObjectId = await Service.findById(trimmed)
+        .select('_id catalogId title category pricingMode price isActive')
+        .lean<OrderServiceRecord | null>();
+      if (byObjectId) {
+        return byObjectId;
+      }
+    }
+
+    if (!SERVICE_CATALOG_ID_REGEX.test(trimmed)) {
+      return null;
+    }
+
+    return Service.findOne({ catalogId: trimmed })
+      .select('_id catalogId title category pricingMode price isActive')
+      .lean<OrderServiceRecord | null>();
+  },
   getRazorpayCredentials: () => ({
     keyId: process.env.RAZORPAY_KEY_ID?.trim() || null,
     keySecret: process.env.RAZORPAY_KEY_SECRET?.trim() || null,
@@ -327,17 +369,39 @@ async function handleCreateRazorpayOrderInner(
       resolvedItemId = String(course._id);
       itemName = typeof course.title === 'string' ? course.title : 'Course';
     } else {
-      const expectedDomain = itemType === 'reiki-service' ? 'reiki' : 'astrology';
-      const service = getServiceById(itemId);
-      if (service.domain !== expectedDomain) {
+      const expectedCategory = SERVICE_ITEM_TYPE_TO_CATEGORY[itemType];
+      const isValidServiceId =
+        mongoose.Types.ObjectId.isValid(itemId) || SERVICE_CATALOG_ID_REGEX.test(itemId);
+      if (!isValidServiceId) {
+        return NextResponse.json({ error: 'Invalid service ID' }, { status: 400 });
+      }
+
+      const lookupService =
+        deps.findServiceByIdentifier ?? defaultDependencies.findServiceByIdentifier;
+      const service = lookupService ? await lookupService(itemId) : null;
+      if (!service) {
+        return NextResponse.json({ error: 'Service not found' }, { status: 404 });
+      }
+
+      if (service.category !== expectedCategory) {
         return NextResponse.json(
-          { error: `Service "${service.id}" does not match itemType "${itemType}"` },
+          { error: `Service "${itemId}" does not match itemType "${itemType}"` },
           { status: 400 }
         );
       }
 
-      const resolved = resolveServicePrice(service.id);
-      amountPaise = rupeesToPaise(resolved.amountRupees, 'Service amount');
+      if (service.isActive !== true) {
+        return NextResponse.json(
+          { error: 'This service is archived and unavailable for purchase' },
+          { status: 400 }
+        );
+      }
+
+      const resolved = resolveDbServicePrice(service, {
+        expectedCategory,
+        requireActive: true,
+      });
+      amountPaise = resolved.amountPaise;
       resolvedItemId = resolved.serviceId;
       itemName = resolved.name;
     }
@@ -416,7 +480,7 @@ async function handleCreateRazorpayOrderInner(
       { status: 200 }
     );
   } catch (error) {
-    if (error instanceof PricingValidationError || error instanceof ServiceCatalogError) {
+    if (error instanceof PricingValidationError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
 

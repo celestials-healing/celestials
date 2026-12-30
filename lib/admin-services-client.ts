@@ -9,18 +9,24 @@ import {
   type AdminServicesQueryState,
   type ServiceCategoryOption,
   type ServiceItem,
+  type ServicePricingMode,
   type ServicesPagination,
   type ServicesSummary,
 } from '@/lib/services-shared';
 
 export interface ServiceMutationPayload {
-  title: string;
-  category: string;
-  subcategory: string;
-  description: string;
-  price: number;
-  isActive: boolean;
-  images: string[];
+  title?: string;
+  category?: string;
+  subcategory?: string;
+  description?: string;
+  pricingMode?: ServicePricingMode;
+  price?: number;
+  duration?: string;
+  level?: string;
+  features?: string[];
+  sortOrder?: number;
+  isActive?: boolean;
+  images?: string[];
 }
 
 export interface AdminServicesListResponse {

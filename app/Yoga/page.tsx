@@ -1,29 +1,28 @@
-// app/page.tsx
+import { connection } from 'next/server';
 import Header3 from './header3';
 import Layout from '../components/layout';
-// import EnrollPage from '../components/enroll';
-// import Team from '../components/team';
 import WellnessLandingPage from '../components/video';
-// import Enroll2 from '../components/courses';
-import Courses from "./courses"
+import Courses from './courses';
+import { getPublicServicesByCategory } from '@/lib/public-services';
 
-export default function Home() {
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
+
+export default async function Home() {
+  try {
+    await connection();
+  } catch {
+    // Allow isolated non-Next server component tests without request async storage
+  }
+  const initialData = await getPublicServicesByCategory('Yoga');
+
   return (
     <div>
       <Header3 />
       <Layout />
-      {/* <EnrollPage /> */}
-      <Courses />
-
+      <Courses initialData={initialData} />
       <WellnessLandingPage />
-
-      
-      
-     
-
-     
-       
-      {/* <Team /> */}
     </div>
   );
 }

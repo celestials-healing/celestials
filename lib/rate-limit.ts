@@ -54,6 +54,7 @@ export const RATE_LIMIT_POLICIES = {
   RAZORPAY_VERIFY_IP: { namespace: 'razorpay-verify-ip', max: 30, windowMs: 10 * 60 * 1000 },
   RAZORPAY_RECONCILE_ADMIN: { namespace: 'razorpay-reconcile-admin', max: 10, windowMs: 10 * 60 * 1000 },
   ADMIN_UPLOAD_USER: { namespace: 'admin-catalog-upload', max: 20, windowMs: 15 * 60 * 1000 },
+  ADMIN_PAYMENTS_SEEN: { namespace: 'admin-payments-seen', max: 60, windowMs: 15 * 60 * 1000 },
 } as const;
 
 function isDuplicateKeyError(error: unknown): boolean {

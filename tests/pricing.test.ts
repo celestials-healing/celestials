@@ -4,6 +4,7 @@ import {
   getProductDisplayPrice,
   PricingValidationError,
   resolveCoursePrice,
+  resolveDbServicePrice,
   resolveProductPrice,
   resolveServicePrice,
   rupeesToPaise,
@@ -236,7 +237,7 @@ describe('static service catalog and pricing lookup', () => {
     const reiki = resolveServicePrice('reiki-training-reiki-level-1-2');
     assert.deepEqual(reiki, {
       serviceId: 'reiki-training-reiki-level-1-2',
-      name: 'Reiki Level 1 & 2',
+      name: 'Reiki Level 1 & Foundation (Levels 1 & 2)',
       domain: 'reiki',
       categoryKey: 'training',
       amountRupees: 44000,
@@ -275,6 +276,143 @@ describe('static service catalog and pricing lookup', () => {
       assert.throws(
         () => getServiceById(invalidId),
         (err: unknown) => err instanceof ServiceCatalogError && err.code === 'INVALID_SERVICE_ID' && err.status === 400
+      );
+    }
+  });
+});
+
+describe('resolveDbServicePrice (MongoDB authoritative service pricing)', () => {
+  it('resolves valid active fixed-price Reiki and Astrology DB services with catalogId or _id', () => {
+    const seededEdited = resolveDbServicePrice(
+      {
+        _id: '507f1f77bcf86cd799439111',
+        catalogId: 'reiki-training-reiki-level-1-2',
+        title: 'Reiki Level 1 & 2 (Updated)',
+        category: 'Reiki',
+        pricingMode: 'fixed',
+        price: 51000,
+        isActive: true,
+      },
+      { expectedCategory: 'Reiki' }
+    );
+    assert.deepEqual(seededEdited, {
+      serviceId: 'reiki-training-reiki-level-1-2',
+      name: 'Reiki Level 1 & 2 (Updated)',
+      category: 'Reiki',
+      categoryKey: 'reiki-service',
+      amountRupees: 51000,
+      amountPaise: 5100000,
+    });
+
+    const customMongoOnly = resolveDbServicePrice(
+      {
+        _id: '507f1f77bcf86cd799439222',
+        catalogId: null,
+        title: 'Bespoke Birth Chart Deep Dive',
+        category: 'Astrology',
+        pricingMode: 'fixed',
+        price: 7500.5,
+        isActive: true,
+      },
+      { expectedCategory: 'Astrology' }
+    );
+    assert.deepEqual(customMongoOnly, {
+      serviceId: '507f1f77bcf86cd799439222',
+      name: 'Bespoke Birth Chart Deep Dive',
+      category: 'Astrology',
+      categoryKey: 'astrology-service',
+      amountRupees: 7500.5,
+      amountPaise: 750050,
+    });
+    const yogaFixed = resolveDbServicePrice(
+      {
+        _id: '507f1f77bcf86cd799439223',
+        title: 'Wellness Festivals & Collaborations',
+        category: 'Yoga',
+        pricingMode: 'fixed',
+        price: 10000,
+        isActive: true,
+      },
+      { expectedCategory: 'Yoga' }
+    );
+    assert.deepEqual(yogaFixed, {
+      serviceId: '507f1f77bcf86cd799439223',
+      name: 'Wellness Festivals & Collaborations',
+      category: 'Yoga',
+      categoryKey: 'yoga-service',
+      amountRupees: 10000,
+      amountPaise: 1000000,
+    });
+  });
+
+  it('rejects inactive, wrong-category, contact, coming_soon, and non-positive DB services', () => {
+    assert.throws(
+      () =>
+        resolveDbServicePrice(
+          {
+            _id: '507f1f77bcf86cd799439301',
+            title: 'Archived Reiki',
+            category: 'Reiki',
+            pricingMode: 'fixed',
+            price: 5000,
+            isActive: false,
+          },
+          { expectedCategory: 'Reiki' }
+        ),
+      (err: unknown) => err instanceof PricingValidationError && err.code === 'SERVICE_NOT_PURCHASABLE'
+    );
+
+    // Historical settlement can pass requireActive: false
+    const settledArchived = resolveDbServicePrice(
+      {
+        _id: '507f1f77bcf86cd799439301',
+        title: 'Archived Reiki',
+        category: 'Reiki',
+        pricingMode: 'fixed',
+        price: 5000,
+        isActive: false,
+      },
+      { expectedCategory: 'Reiki', requireActive: false }
+    );
+    assert.equal(settledArchived.amountPaise, 500000);
+
+    for (const invalidService of [
+      {
+        _id: '507f1f77bcf86cd799439302',
+        title: 'Yoga Meditation',
+        category: 'Yoga',
+        pricingMode: 'fixed',
+        price: 2000,
+        isActive: true,
+      },
+      {
+        _id: '507f1f77bcf86cd799439303',
+        title: 'Crystal Healing',
+        category: 'Reiki',
+        pricingMode: 'contact',
+        price: 0,
+        isActive: true,
+      },
+      {
+        _id: '507f1f77bcf86cd799439304',
+        title: 'Mobile Astrology',
+        category: 'Astrology',
+        pricingMode: 'coming_soon',
+        price: 0,
+        isActive: true,
+      },
+      {
+        _id: '507f1f77bcf86cd799439305',
+        title: 'Broken Fixed Price',
+        category: 'Reiki',
+        pricingMode: 'fixed',
+        price: 0,
+        isActive: true,
+      },
+    ]) {
+      assert.throws(
+        () => resolveDbServicePrice(invalidService, { expectedCategory: 'Reiki' }),
+        (err: unknown) => err instanceof PricingValidationError && err.code === 'SERVICE_NOT_PURCHASABLE'
       );
     }
   });

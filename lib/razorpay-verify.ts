@@ -2,21 +2,30 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 import Razorpay from 'razorpay';
 import { NextRequest, NextResponse } from 'next/server';
-import { getUserFromToken, withAuthNoStoreHeaders, type JWTPayload } from './auth';
+import { getUserFromToken, isAdminEmail, withAuthNoStoreHeaders, type JWTPayload } from './auth';
 import { enforceCsrfProtection } from './csrf';
 import { connectToDatabase } from './mongodb';
 import {
   PricingValidationError,
   resolveCoursePrice,
+  resolveDbServicePrice,
   resolveProductPrice,
   resolveServicePrice,
   rupeesToPaise,
 } from './pricing';
 import { getServiceById, ServiceCatalogError } from './service-catalog';
+import type { CanonicalServiceCategoryName } from './services-shared';
+import {
+  dispatchPurchaseConfirmationEmail,
+  getDefaultItemLabel,
+  resolveStaticPurchaseItemName,
+  type PurchaseConfirmationEmailInput,
+} from './purchase-confirmation';
 import Course from '../models/Course';
 import Payment, { PAYMENT_ITEM_TYPES, type PaymentItemType } from '../models/Payment';
 import PaymentOrder, { type PaymentOrderStatus } from '../models/PaymentOrder';
 import Product from '../models/Product';
+import Service from '../models/Service';
 import User from '../models/User';
 import {
   enforceRateLimits,
@@ -35,6 +44,8 @@ export interface VerifyUserRecord {
   email: string;
   firstName?: string;
   lastName?: string;
+  isVerified?: boolean;
+  requiresEmailVerification?: boolean;
 }
 
 export interface VerifyProductRecord {
@@ -51,6 +62,18 @@ export interface VerifyCourseRecord {
   originalPrice?: unknown;
   discountedPrice?: unknown;
 }
+
+export interface VerifyServiceRecord {
+  _id: { toString(): string } | string;
+  catalogId?: string | null;
+  title?: string;
+  category?: CanonicalServiceCategoryName | string;
+  pricingMode?: unknown;
+  price?: unknown;
+  isActive?: boolean;
+}
+
+const SERVICE_CATALOG_ID_REGEX = /^[a-z0-9][a-z0-9-]{1,127}$/i;
 
 export interface RazorpayFetchedOrder {
   id: string;
@@ -117,6 +140,8 @@ export interface SettlementUserContext {
   id: string;
   email: string;
   name?: string;
+  isVerified?: boolean;
+  requiresEmailVerification?: boolean;
 }
 
 export interface SettleRazorpayPaymentInput {
@@ -148,6 +173,7 @@ export interface RazorpayVerifyDependencies {
   findUserById: (id: string) => Promise<VerifyUserRecord | null>;
   findProductById: (id: string) => Promise<VerifyProductRecord | null>;
   findCourseById: (id: string) => Promise<VerifyCourseRecord | null>;
+  findServiceByIdentifier?: (identifier: string) => Promise<VerifyServiceRecord | null>;
   getRazorpayCredentials: () => { keyId: string | null; keySecret: string | null };
   fetchRazorpayOrder: (
     orderId: string,
@@ -166,6 +192,10 @@ export interface RazorpayVerifyDependencies {
     paymentId: string;
     reconciledAt?: Date;
   }) => Promise<PaymentOrderRecordData | null>;
+  sendPurchaseConfirmationEmail?: (
+    input: PurchaseConfirmationEmailInput
+  ) => Promise<boolean>;
+  markConfirmationEmailSent?: (paymentId: string, sentAt: Date) => Promise<void>;
 }
 
 const defaultVerifyCsrfCheck = (req: NextRequest): NextResponse | null =>
@@ -187,7 +217,7 @@ const defaultDependencies: RazorpayVerifyDependencies = {
   connectDb: () => connectToDatabase(),
   findUserById: (id) =>
     User.findById(id)
-      .select('_id email firstName lastName')
+      .select('_id email firstName lastName isVerified requiresEmailVerification')
       .lean<VerifyUserRecord | null>(),
   findProductById: (id) =>
     Product.findById(id)
@@ -197,6 +227,27 @@ const defaultDependencies: RazorpayVerifyDependencies = {
     Course.findById(id)
       .select('_id title originalPrice discountedPrice')
       .lean<VerifyCourseRecord | null>(),
+  findServiceByIdentifier: async (identifier) => {
+    const trimmed = identifier.trim();
+    if (!trimmed || mongoose.connection.readyState === 0) return null;
+
+    if (mongoose.Types.ObjectId.isValid(trimmed)) {
+      const byObjectId = await Service.findById(trimmed)
+        .select('_id catalogId title category pricingMode price isActive')
+        .lean<VerifyServiceRecord | null>();
+      if (byObjectId) {
+        return byObjectId;
+      }
+    }
+
+    if (!SERVICE_CATALOG_ID_REGEX.test(trimmed)) {
+      return null;
+    }
+
+    return Service.findOne({ catalogId: trimmed })
+      .select('_id catalogId title category pricingMode price isActive')
+      .lean<VerifyServiceRecord | null>();
+  },
   getRazorpayCredentials: () => ({
     keyId: process.env.RAZORPAY_KEY_ID?.trim() || null,
     keySecret: process.env.RAZORPAY_KEY_SECRET?.trim() || null,
@@ -251,6 +302,13 @@ const defaultDependencies: RazorpayVerifyDependencies = {
     )
       .select('-__v')
       .lean<PaymentOrderRecordData | null>();
+  },
+  sendPurchaseConfirmationEmail: (input) => dispatchPurchaseConfirmationEmail(input),
+  markConfirmationEmailSent: async (paymentId, sentAt) => {
+    await Payment.updateOne(
+      { paymentId, confirmationEmailSentAt: { $exists: false } },
+      { $set: { confirmationEmailSentAt: sentAt } }
+    );
   },
 };
 
@@ -424,7 +482,28 @@ async function resolveExpectedItem(
     };
   }
 
-  const expectedDomain = itemType === 'reiki-service' ? 'reiki' : 'astrology';
+  const serviceCategoryMap = {
+    'reiki-service': { category: 'Reiki', domain: 'reiki' },
+    'astrology-service': { category: 'Astrology', domain: 'astrology' },
+    'yoga-service': { category: 'Yoga', domain: 'yoga' },
+  } as const;
+  const { category: expectedCategory, domain: expectedDomain } = serviceCategoryMap[itemType];
+  const lookupService = deps.findServiceByIdentifier ?? defaultDependencies.findServiceByIdentifier;
+  const dbService = lookupService ? await lookupService(normalizedItemId) : null;
+
+  if (dbService) {
+    const resolved = resolveDbServicePrice(dbService, {
+      expectedCategory,
+      requireActive: false,
+    });
+    return {
+      amountPaise: resolved.amountPaise,
+      itemType,
+      itemId: resolved.serviceId,
+    };
+  }
+
+  // Fallback for legacy static-catalogue orders if the service was removed from MongoDB.
   const service = getServiceById(normalizedItemId);
   if (service.domain !== expectedDomain) {
     throw new PricingValidationError(
@@ -688,6 +767,8 @@ export async function settleVerifiedRazorpayPayment(
     let ownerUserId = effectiveOwnerId;
     let ownerUserEmail = '';
     let ownerUserName = '';
+    let ownerIsVerified: boolean | undefined;
+    let ownerRequiresEmailVerification: boolean | undefined;
 
     if (input.authenticatedUser) {
       if (
@@ -716,6 +797,8 @@ export async function settleVerifiedRazorpayPayment(
       ownerUserId = input.authenticatedUser.id;
       ownerUserEmail = input.authenticatedUser.email.trim();
       ownerUserName = input.authenticatedUser.name?.trim() || ownerUserEmail;
+      ownerIsVerified = input.authenticatedUser.isVerified;
+      ownerRequiresEmailVerification = input.authenticatedUser.requiresEmailVerification;
     } else {
       const dbOwner = await deps.findUserById(effectiveOwnerId);
       if (!dbOwner || !dbOwner.email) {
@@ -744,6 +827,8 @@ export async function settleVerifiedRazorpayPayment(
       ownerUserName =
         [dbOwner.firstName, dbOwner.lastName].filter(Boolean).join(' ').trim() ||
         ownerUserEmail;
+      ownerIsVerified = dbOwner.isVerified;
+      ownerRequiresEmailVerification = dbOwner.requiresEmailVerification;
     }
 
     if (razorpayPayment.status !== 'captured') {
@@ -987,6 +1072,78 @@ export async function settleVerifiedRazorpayPayment(
       };
     }
 
+    const isBlockedPendingVerification =
+      ownerRequiresEmailVerification === true &&
+      ownerIsVerified !== true &&
+      !isAdminEmail(ownerUserEmail);
+
+    if (!isBlockedPendingVerification) {
+      const sendConfirmation =
+        deps.sendPurchaseConfirmationEmail ?? defaultDependencies.sendPurchaseConfirmationEmail;
+      if (sendConfirmation) {
+        let resolvedItemName: string | undefined;
+        try {
+          if (
+            expectedItem.itemType === 'reiki-service' ||
+            expectedItem.itemType === 'astrology-service' ||
+            expectedItem.itemType === 'yoga-service'
+          ) {
+            const lookupService =
+              deps.findServiceByIdentifier ?? defaultDependencies.findServiceByIdentifier;
+            const service = lookupService ? await lookupService(expectedItem.itemId) : null;
+            if (typeof service?.title === 'string' && service.title.trim()) {
+              resolvedItemName = service.title.trim();
+            }
+          } else if (expectedItem.itemType === 'product') {
+            const prod = await deps.findProductById(expectedItem.itemId);
+            if (typeof prod?.name === 'string' && prod.name.trim()) {
+              resolvedItemName = prod.name.trim();
+            }
+          } else if (expectedItem.itemType === 'course') {
+            const course = await deps.findCourseById(expectedItem.itemId);
+            if (typeof course?.title === 'string' && course.title.trim()) {
+              resolvedItemName = course.title.trim();
+            }
+          }
+        } catch {
+          // Fall back to static/category label if optional item title lookup fails
+        }
+
+        if (!resolvedItemName) {
+          resolvedItemName = resolveStaticPurchaseItemName(
+            expectedItem.itemType,
+            expectedItem.itemId
+          );
+        }
+
+        const emailSent = await sendConfirmation({
+          recipientEmail: ownerUserEmail,
+          recipientName: ownerUserName,
+          orderId,
+          paymentId,
+          itemName: resolvedItemName ?? getDefaultItemLabel(expectedItem.itemType),
+          itemType: expectedItem.itemType,
+          amountRupees: savedPayment.amount,
+        });
+
+        if (emailSent) {
+          const markSent =
+            overrides.markConfirmationEmailSent ??
+            (!overrides.saveVerifiedPayment
+              ? defaultDependencies.markConfirmationEmailSent
+              : undefined);
+          if (markSent) {
+            await markSent(paymentId, new Date()).catch((markErr: unknown) => {
+              console.error(
+                'Failed to record confirmationEmailSentAt:',
+                sanitizeErrorForLog(markErr, { omitMessage: true })
+              );
+            });
+          }
+        }
+      }
+    }
+
     return {
       ok: true,
       status: 200,
@@ -1107,6 +1264,8 @@ async function handleVerifyRazorpayPaymentInner(
           id: authUserId,
           email: authUserEmail,
           name: authUserName,
+          isVerified: dbUser.isVerified,
+          requiresEmailVerification: dbUser.requiresEmailVerification,
         },
       },
       deps

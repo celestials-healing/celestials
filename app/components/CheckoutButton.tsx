@@ -9,7 +9,8 @@ export type CheckoutItemType =
   | "product"
   | "course"
   | "reiki-service"
-  | "astrology-service";
+  | "astrology-service"
+  | "yoga-service";
 
 interface RazorpayResponse {
   razorpay_payment_id: string;

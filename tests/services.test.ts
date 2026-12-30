@@ -185,20 +185,20 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
   }
 
   it('enforces admin auth (401/403) and CSRF (403) across Services endpoints', async () => {
-    assert.equal(
-      (await handleGetAdminServices(makeReq('http://localhost:3000/api/services'), makeIsolatedDeps('anon'))).status,
-      401
-    );
-    assert.equal(
-      (await handleGetAdminServices(makeReq('http://localhost:3000/api/services'), makeIsolatedDeps('customer'))).status,
-      403
-    );
+    const anonGet = await handleGetAdminServices(makeReq('http://localhost:3000/api/services'), makeIsolatedDeps('anon'));
+    assert.equal(anonGet.status, 401);
+    assert.equal(anonGet.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
+
+    const custGet = await handleGetAdminServices(makeReq('http://localhost:3000/api/services'), makeIsolatedDeps('customer'));
+    assert.equal(custGet.status, 403);
+    assert.equal(custGet.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
 
     const crossOriginCreate = await handleCreateAdminService(
       makeReq('http://localhost:3000/api/services', 'POST', {}, 'https://evil.example'),
       makeIsolatedDeps('admin')
     );
     assert.equal(crossOriginCreate.status, 403);
+    assert.equal(crossOriginCreate.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
 
     const crossOriginPatch = await handleUpdateAdminService(
       makeReq('http://localhost:3000/api/services/507f1f77bcf86cd799439021', 'PATCH', {}, 'https://evil.example'),
@@ -206,6 +206,7 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       makeIsolatedDeps('admin')
     );
     assert.equal(crossOriginPatch.status, 403);
+    assert.equal(crossOriginPatch.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
 
     const crossOriginDelete = await handleDeleteAdminService(
       makeReq('http://localhost:3000/api/services/507f1f77bcf86cd799439021', 'DELETE', undefined, 'https://evil.example'),
@@ -213,6 +214,7 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       makeIsolatedDeps('admin')
     );
     assert.equal(crossOriginDelete.status, 403);
+    assert.equal(crossOriginDelete.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
   });
 
   it('creates, lists, searches safely, filters by category/subcategory, updates, and safely deletes Services', async () => {
@@ -223,7 +225,7 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       makeReq('http://localhost:3000/api/services', 'POST', {
         title: 'Vedic Birth Chart+Consultation',
         category: 'Astrology',
-        subcategory: 'Core Astrology Services',
+        subcategory: 'Core Consultations',
         description: 'Detailed natal chart reading',
         price: 2500,
         isActive: true,
@@ -251,16 +253,34 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
 
     const s3Res = await handleCreateAdminService(
       makeReq('http://localhost:3000/api/services', 'POST', {
-        title: 'Sound Bath Integration',
-        category: 'Sound Therapy',
-        subcategory: 'Tibetan Bowls',
-        description: 'Future custom category without schema change',
-        price: 3200,
+        title: 'Sound Bath Yoga Integration',
+        category: 'Yoga',
+        subcategory: 'Holistic & Mindfulness',
+        description: 'Canonical Yoga service under Prompt 2 rules',
+        pricingMode: 'contact',
+        price: 0,
+        duration: 'Per Session',
+        level: 'Holistic',
+        features: ['Sound relaxation'],
         isActive: false,
       }),
       deps
     );
     assert.equal(s3Res.status, 201);
+
+    // Non-canonical custom category creation is rejected with 400
+    const customCreateRejected = await handleCreateAdminService(
+      makeReq('http://localhost:3000/api/services', 'POST', {
+        title: 'Sound Bath Integration',
+        category: 'Sound Therapy',
+        subcategory: 'Tibetan Bowls',
+        description: 'Unsupported category',
+        price: 3200,
+        isActive: false,
+      }),
+      deps
+    );
+    assert.equal(customCreateRejected.status, 400);
 
     // List all initially (no filter)
     const allRes = await handleGetAdminServices(makeReq('http://localhost:3000/api/services'), deps);
@@ -273,7 +293,30 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       activeServices: 2,
       inactiveServices: 1,
     });
-    assert.ok(allJson.categories.some((c: { name: string }) => c.name === 'Sound Therapy'));
+    assert.ok(allJson.categories.some((c: { name: string }) => c.name === 'Yoga'));
+
+    // Pre-existing legacy custom-category record remains readable in categories and editable via PATCH
+    const legacyCustomDoc = await TempService.create({
+      title: 'Legacy Tibetan Sound Session',
+      category: 'Sound Therapy',
+      subcategory: 'Tibetan Bowls',
+      description: 'Legacy custom category service',
+      price: 3200,
+      isActive: true,
+    });
+    const legacyPatchRes = await handleUpdateAdminService(
+      makeReq(`http://localhost:3000/api/services/${String(legacyCustomDoc._id)}`, 'PATCH', {
+        description: 'Updated legacy custom category description',
+      }),
+      String(legacyCustomDoc._id),
+      deps
+    );
+    assert.equal(legacyPatchRes.status, 200);
+    assert.equal(
+      (await legacyPatchRes.json()).service.description,
+      'Updated legacy custom category description'
+    );
+    await TempService.findByIdAndDelete(legacyCustomDoc._id);
 
     // Category filter -> includes all subcategories within Astrology
     const catRes = await handleGetAdminServices(
@@ -287,7 +330,7 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       makeReq(
         `http://localhost:3000/api/services?${buildAdminServicesQueryString({
           category: 'Astrology',
-          subcategory: 'Core Astrology Services',
+          subcategory: 'Core Consultations',
         })}`
       ),
       deps
@@ -336,7 +379,16 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       deps
     );
     assert.equal(toggleRes.status, 200);
+    assert.equal(toggleRes.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
     assert.equal((await toggleRes.json()).service.isActive, false);
+
+    const badToggleRes = await handleUpdateAdminService(
+      makeReq(`http://localhost:3000/api/services/${s2Id}`, 'PATCH', { isActive: 'nope' }),
+      s2Id,
+      deps
+    );
+    assert.equal(badToggleRes.status, 400);
+    assert.equal(badToggleRes.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
 
     // Guarded Delete: referenced by PaymentOrder -> 409; unreferenced -> 200
     await TempPaymentOrder.create({
@@ -357,8 +409,17 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       deps
     );
     assert.equal(delRefRes.status, 409);
+    assert.equal(delRefRes.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
     assert.equal((await delRefRes.json()).code, 'ITEM_REFERENCED_BY_PAYMENTS');
     assert.ok(await TempService.findById(s1Id));
+
+    const badDeleteRes = await handleDeleteAdminService(
+      makeReq('http://localhost:3000/api/services/not-valid', 'DELETE'),
+      'not-valid',
+      deps
+    );
+    assert.equal(badDeleteRes.status, 400);
+    assert.equal(badDeleteRes.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
 
     const delUnrefRes = await handleDeleteAdminService(
       makeReq(`http://localhost:3000/api/services/${s2Id}`, 'DELETE'),
@@ -366,12 +427,13 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
       deps
     );
     assert.equal(delUnrefRes.status, 200);
+    assert.equal(delUnrefRes.headers.get('cache-control'), ADMIN_SERVICES_NO_STORE_HEADER);
     assert.equal(await TempService.findById(s2Id), null);
   });
 
   it('merges category options cleanly and verifies sidebar & newsletter removal', () => {
     const merged = mergeServiceCategoryOptions([
-      { name: 'astrology', subcategories: ['Core Astrology Services', 'New Vedic Module'] },
+      { name: 'astrology', subcategories: ['Core Consultations', 'New Vedic Module'] },
       { name: 'Custom Healing', subcategories: ['Pranic Healing'] },
     ]);
     assert.equal(merged.filter((m) => m.name.toLowerCase() === 'astrology').length, 1);
@@ -381,7 +443,7 @@ describe('Independent Admin Services Module & Sidebar/Newsletter Structural Chec
 
     const safeFilter = buildAdminServicesMongoFilter({
       category: 'Astrology',
-      subcategory: 'Core Astrology Services',
+      subcategory: 'Core Consultations',
       search: 'a+b',
       status: 'active',
     });

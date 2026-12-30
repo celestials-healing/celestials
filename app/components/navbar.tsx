@@ -215,6 +215,7 @@ const Navbar = () => {
               >
                 <Link
                   href="/courses"
+                  prefetch={false}
                   onClick={closeAllDropdowns}
                   className="block px-5 py-2.5 text-base font-semibold text-[#4A1A11] hover:bg-[#f6cf92]/40 hover:text-[#32120b] transition-colors"
                   style={{ fontFamily: 'Playfair Display' }}
@@ -223,6 +224,7 @@ const Navbar = () => {
                 </Link>
                 <Link
                   href="/Yoga"
+                  prefetch={false}
                   onClick={closeAllDropdowns}
                   className="block px-5 py-2.5 text-base font-semibold text-[#4A1A11] hover:bg-[#f6cf92]/40 hover:text-[#32120b] transition-colors"
                   style={{ fontFamily: 'Playfair Display' }}
@@ -231,6 +233,7 @@ const Navbar = () => {
                 </Link>
                 <Link
                   href="/Astrology"
+                  prefetch={false}
                   onClick={closeAllDropdowns}
                   className="block px-5 py-2.5 text-base font-semibold text-[#4A1A11] hover:bg-[#f6cf92]/40 hover:text-[#32120b] transition-colors"
                   style={{ fontFamily: 'Playfair Display' }}
@@ -393,13 +396,13 @@ const Navbar = () => {
             <Link href="/ContactUs" className="block text-base font-semibold text-[#4a1a11] py-2 border-b border-[#4a1a11]/10" onClick={closeMobileMenu}>
               Contact Us
             </Link>
-            <Link href="/courses" className="block text-base font-semibold text-[#4a1a11] py-2 border-b border-[#4a1a11]/10" onClick={closeMobileMenu}>
+            <Link href="/courses" prefetch={false} className="block text-base font-semibold text-[#4a1a11] py-2 border-b border-[#4a1a11]/10" onClick={closeMobileMenu}>
               Reiki
             </Link>
-            <Link href="/Astrology" className="block text-base font-semibold text-[#4a1a11] py-2 border-b border-[#4a1a11]/10" onClick={closeMobileMenu}>
+            <Link href="/Astrology" prefetch={false} className="block text-base font-semibold text-[#4a1a11] py-2 border-b border-[#4a1a11]/10" onClick={closeMobileMenu}>
               Astrology
             </Link>
-            <Link href="/Yoga" className="block text-base font-semibold text-[#4a1a11] py-2 border-b border-[#4a1a11]/10" onClick={closeMobileMenu}>
+            <Link href="/Yoga" prefetch={false} className="block text-base font-semibold text-[#4a1a11] py-2 border-b border-[#4a1a11]/10" onClick={closeMobileMenu}>
               Yoga
             </Link>
 

@@ -1,7 +1,3 @@
-import {
-  ASTROLOGY_SERVICE_CATALOG,
-  REIKI_SERVICE_CATALOG,
-} from '@/lib/service-catalog';
 import type { Product as AdminCourseItem } from '@/app/types/product2';
 
 export type CourseCategorySlug = 'reiki' | 'astrology' | 'yoga';
@@ -20,6 +16,23 @@ export interface CourseCategoryDefinition {
   subcategories: readonly CourseSubcategoryDefinition[];
 }
 
+// Preserved legacy Courses-module category definitions (paused independently from Services catalogue updates)
+const REIKI_SUBCATEGORIES: readonly CourseSubcategoryDefinition[] = [
+  { key: 'training', title: 'Reiki Training & Certification', offeringCount: 7 },
+  { key: 'healing', title: 'Reiki Healing Services', offeringCount: 10 },
+  { key: 'holistic', title: 'Holistic & Integrative Services', offeringCount: 7 },
+  { key: 'specialized', title: 'Specialized Reiki Programs', offeringCount: 7 },
+  { key: 'digital', title: 'Digital & Global Services', offeringCount: 7 },
+];
+
+const ASTROLOGY_SUBCATEGORIES: readonly CourseSubcategoryDefinition[] = [
+  { key: 'core', title: 'Core Astrology Services', offeringCount: 8 },
+  { key: 'specialized', title: 'Specialized Astrology Services', offeringCount: 10 },
+  { key: 'digital', title: 'Modern Digital Services', offeringCount: 6 },
+  { key: 'spiritual', title: 'Spiritual & Related Services', offeringCount: 8 },
+  { key: 'premium', title: 'Premium & Membership Services', offeringCount: 6 },
+];
+
 // Mirrors the 6 existing category sections defined in app/Yoga/courses.tsx
 const YOGA_SUBCATEGORIES: readonly CourseSubcategoryDefinition[] = [
   { key: 'core', title: 'Core Yoga Teaching', offeringCount: 8 },
@@ -36,22 +49,14 @@ export const COURSE_CATEGORIES: readonly CourseCategoryDefinition[] = [
     label: 'Reiki',
     description:
       'Reiki training & certification, healing services, holistic integration, specialized programs, and digital global courses.',
-    subcategories: Object.entries(REIKI_SERVICE_CATALOG).map(([key, def]) => ({
-      key,
-      title: def.title,
-      offeringCount: def.services.length,
-    })),
+    subcategories: REIKI_SUBCATEGORIES,
   },
   {
     slug: 'astrology',
     label: 'Astrology',
     description:
       'Core astrology services, specialized consultations, modern digital sessions, spiritual guidance, and memberships.',
-    subcategories: Object.entries(ASTROLOGY_SERVICE_CATALOG).map(([key, def]) => ({
-      key,
-      title: def.title,
-      offeringCount: def.services.length,
-    })),
+    subcategories: ASTROLOGY_SUBCATEGORIES,
   },
   {
     slug: 'yoga',

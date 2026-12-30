@@ -1,6 +1,24 @@
 export const SAFE_DISPOSABLE_DB_NAME_RE = /^celestials_temp_test_[a-z0-9_]+$/;
 export const LOOPBACK_DB_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
-const FORBIDDEN_DB_NAME_SUBSTRINGS = ['prod', 'production', 'staging', 'celestials2'];
+export const PROTECTED_DB_NAMES = new Set([
+  'celestials',
+  'celestials2',
+  'production',
+  'prod',
+  'staging',
+  'admin',
+  'local',
+  'config',
+]);
+const FORBIDDEN_DB_NAME_SUBSTRINGS = [
+  'prod',
+  'production',
+  'staging',
+  'celestials2',
+  'admin',
+  'local',
+  'config',
+];
 
 export function extractMongoDbName(uri: string): string | null {
   try {
@@ -86,8 +104,14 @@ export function validateDisposableDbUri(
   }
 
   const lowerDb = dbName.toLowerCase();
-  if (FORBIDDEN_DB_NAME_SUBSTRINGS.some((word) => lowerDb.includes(word))) {
-    return { ok: false, reason: 'Disposable DB name cannot resemble production or staging databases' };
+  if (
+    PROTECTED_DB_NAMES.has(lowerDb) ||
+    FORBIDDEN_DB_NAME_SUBSTRINGS.some((word) => lowerDb.includes(word))
+  ) {
+    return {
+      ok: false,
+      reason: 'Disposable DB name cannot use or resemble protected/production/system databases',
+    };
   }
 
   if (primaryEnvUri) {
@@ -140,6 +164,13 @@ export function isSafeToDropDisposableDatabase(input: {
     return false;
   }
   if (!SAFE_DISPOSABLE_DB_NAME_RE.test(input.connectedDbName)) {
+    return false;
+  }
+  const lowerConnected = input.connectedDbName.toLowerCase();
+  if (
+    PROTECTED_DB_NAMES.has(lowerConnected) ||
+    FORBIDDEN_DB_NAME_SUBSTRINGS.some((word) => lowerConnected.includes(word))
+  ) {
     return false;
   }
   if (input.connectedDbName !== input.expectedDbName) {

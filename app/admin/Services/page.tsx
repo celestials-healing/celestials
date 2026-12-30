@@ -2,11 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Archive,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
   Loader2,
-  PauseCircle,
   Plus,
   RefreshCw,
   Search,
@@ -163,7 +163,9 @@ export default function AdminServicesPage() {
       }
       setFeedback({
         type: 'success',
-        message: `Service "${service.title}" marked as ${nextActive ? 'Active' : 'Inactive'}.`,
+        message: nextActive
+          ? `Service "${service.title}" restored to Active.`
+          : `Service "${service.title}" archived.`,
       });
       triggerRefresh();
     } finally {
@@ -185,7 +187,7 @@ export default function AdminServicesPage() {
         setDeleteConflict409(isConflict);
         setDeleteError(
           isConflict
-            ? 'Cannot permanently delete this service because it is referenced by existing payment or order records. Mark it Inactive instead.'
+            ? 'Cannot permanently delete this service because it is referenced by existing payment or order records. Archive it instead.'
             : res.error
         );
         return;
@@ -276,11 +278,11 @@ export default function AdminServicesPage() {
             </div>
             <div className="flex items-center gap-4 rounded-xl border border-[#4a1a11]/15 bg-white px-5 py-4 shadow-[0_2px_8px_rgba(74,26,17,0.06)]">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-700">
-                <PauseCircle className="h-5 w-5" aria-hidden="true" />
+                <Archive className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <p className="text-xs font-medium text-[#494949]">
-                  Inactive
+                  Archived
                 </p>
                 <p className="mt-0.5 text-2xl font-bold text-amber-800">
                   {summary.inactiveServices}
@@ -344,7 +346,7 @@ export default function AdminServicesPage() {
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active Only</option>
-                <option value="inactive">Inactive Only</option>
+                <option value="inactive">Archived Only</option>
               </select>
             </div>
           </div>
@@ -556,7 +558,7 @@ export default function AdminServicesPage() {
       <ConfirmDialog
         open={pendingDelete !== null}
         title={`Delete "${pendingDelete?.title ?? ''}"?`}
-        description="This action permanently deletes the service and its uploaded images. Services linked to existing payment or order records cannot be permanently deleted and should be marked Inactive instead."
+        description="This action permanently deletes the service and its uploaded images. Services linked to existing payment or order records cannot be permanently deleted and should be archived instead."
         confirmLabel="Delete Service"
         confirmTone="danger"
         busy={deleteBusy}
@@ -564,7 +566,7 @@ export default function AdminServicesPage() {
         alternativeAction={
           deleteConflict409 && pendingDelete && pendingDelete.isActive
             ? {
-                label: 'Mark Inactive Instead',
+                label: 'Archive Service Instead',
                 onClick: async () => {
                   const target = pendingDelete;
                   setDeleteError(null);

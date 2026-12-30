@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin, type AdminAuthResult } from './auth';
 import { enforceCsrfProtection } from './csrf';
@@ -23,13 +24,25 @@ import PaymentOrder from '@/models/PaymentOrder';
 import {
   DEFAULT_ADMIN_SERVICES_LIMIT,
   EMPTY_SERVICES_SUMMARY,
+  MAX_SERVICE_DURATION_LENGTH,
+  MAX_SERVICE_FEATURES_COUNT,
+  MAX_SERVICE_FEATURE_LENGTH,
   MAX_SERVICE_FILTER_LENGTH,
+  MAX_SERVICE_LEVEL_LENGTH,
   MAX_SERVICE_SEARCH_LENGTH,
+  MAX_SERVICE_SORT_ORDER,
+  MIN_SERVICE_SORT_ORDER,
   SERVICE_STATUS_FILTERS,
   escapeRegex,
+  findCanonicalServiceCategory,
+  findCanonicalServiceSubcategory,
+  formatServiceDisplayPrice,
+  isValidServicePricingMode,
   mergeServiceCategoryOptions,
+  resolveNormalizedPricingMode,
   type ServiceCategoryOption,
   type ServiceItem,
+  type ServicePricingMode,
   type ServiceStatusFilter,
   type ServicesSummary,
 } from './services-shared';
@@ -44,12 +57,29 @@ export function withServicesNoStore(response: NextResponse): NextResponse {
   return response;
 }
 
+const PUBLIC_SERVICE_PATHS = ['/courses', '/Astrology', '/Yoga'] as const;
+
+function revalidatePublicServiceRoutes(): void {
+  for (const routePath of PUBLIC_SERVICE_PATHS) {
+    try {
+      revalidatePath(routePath);
+    } catch {
+      // Safe no-op when invoked outside Next.js request/static-generation storage (e.g. unit tests)
+    }
+  }
+}
+
 export interface ValidatedServiceFields {
   title: string;
   category: string;
   subcategory: string;
   description: string;
+  pricingMode: ServicePricingMode;
   price: number;
+  duration: string;
+  level: string;
+  features: string[];
+  sortOrder: number;
   isActive: boolean;
 }
 
@@ -124,7 +154,7 @@ export interface AdminServicesDependencies {
     updateFields: Record<string, unknown>
   ) => Promise<IServiceLean | null>;
   deleteById: (id: string) => Promise<IServiceLean | null>;
-  hasPaymentReferences: (id: string) => Promise<boolean>;
+  hasPaymentReferences: (id: string, catalogId?: string | null) => Promise<boolean>;
 }
 
 const defaultServicesCsrfCheck = (req: NextRequest): NextResponse | null =>
@@ -152,13 +182,42 @@ export function normalizeServicesSummary(row?: RawServicesSummaryRow): ServicesS
 }
 
 export function mapServiceDocToItem(doc: IServiceLean): ServiceItem {
+  const pricingMode = resolveNormalizedPricingMode(doc.pricingMode, doc.price);
+  const price =
+    pricingMode === 'fixed' && typeof doc.price === 'number' && Number.isFinite(doc.price)
+      ? doc.price
+      : 0;
+  const duration = typeof doc.duration === 'string' ? doc.duration.trim() : '';
+  const level = typeof doc.level === 'string' ? doc.level.trim() : '';
+  const features = Array.isArray(doc.features)
+    ? doc.features
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+  const catalogId =
+    typeof doc.catalogId === 'string' && doc.catalogId.trim()
+      ? doc.catalogId.trim()
+      : null;
+  const sortOrder =
+    typeof doc.sortOrder === 'number' && Number.isFinite(doc.sortOrder)
+      ? Math.trunc(doc.sortOrder)
+      : 0;
+
   return {
     _id: String(doc._id),
     title: doc.title,
     category: doc.category,
     subcategory: doc.subcategory,
     description: doc.description,
-    price: doc.price,
+    pricingMode,
+    price,
+    displayPrice: formatServiceDisplayPrice(pricingMode, price),
+    duration,
+    level,
+    features,
+    catalogId,
+    sortOrder,
     imageUrls: Array.isArray(doc.imageUrls) ? doc.imageUrls : [],
     isActive: doc.isActive !== false,
     createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : null,
@@ -265,10 +324,11 @@ const defaultDeps: AdminServicesDependencies = {
       .select('-__v')
       .lean<IServiceLean | null>(),
   deleteById: (id) => Service.findByIdAndDelete(id).select('-__v').lean<IServiceLean | null>(),
-  hasPaymentReferences: async (id) => {
+  hasPaymentReferences: async (id, catalogId) => {
+    const idsToCheck = catalogId ? [id, catalogId] : [id];
     const [paymentRef, orderRef] = await Promise.all([
-      Payment.exists({ itemId: id }),
-      PaymentOrder.exists({ itemId: id }),
+      Payment.exists({ itemId: { $in: idsToCheck } }),
+      PaymentOrder.exists({ itemId: { $in: idsToCheck } }),
     ]);
     return Boolean(paymentRef || orderRef);
   },
@@ -322,23 +382,243 @@ function parsePriceRupees(
   }
 }
 
+function parseOptionalTextField(
+  value: unknown,
+  label: string,
+  maxLen: number
+): { ok: true; data: string } | { ok: false; error: string } {
+  if (value === undefined || value === null) {
+    return { ok: true, data: '' };
+  }
+  if (typeof value !== 'string') {
+    return { ok: false, error: `${label} must be a string` };
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > maxLen) {
+    return { ok: false, error: `${label} cannot exceed ${maxLen} characters` };
+  }
+  if (trimmed.includes('\0')) {
+    return { ok: false, error: `${label} contains invalid characters` };
+  }
+  return { ok: true, data: trimmed };
+}
+
+function parseFeaturesArray(
+  value: unknown
+): { ok: true; data: string[] } | { ok: false; error: string } {
+  if (value === undefined) {
+    return { ok: true, data: [] };
+  }
+  if (!Array.isArray(value)) {
+    return { ok: false, error: 'Highlights (features) must be an array' };
+  }
+  if (value.length > MAX_SERVICE_FEATURES_COUNT) {
+    return {
+      ok: false,
+      error: `Cannot add more than ${MAX_SERVICE_FEATURES_COUNT} highlights`,
+    };
+  }
+  const cleaned: string[] = [];
+  for (let i = 0; i < value.length; i += 1) {
+    const item = value[i];
+    if (typeof item !== 'string') {
+      return { ok: false, error: `Highlight #${i + 1} must be a string` };
+    }
+    const trimmed = item.trim();
+    if (!trimmed) {
+      return { ok: false, error: `Highlight #${i + 1} cannot be empty` };
+    }
+    if (trimmed.length > MAX_SERVICE_FEATURE_LENGTH) {
+      return {
+        ok: false,
+        error: `Highlight #${i + 1} cannot exceed ${MAX_SERVICE_FEATURE_LENGTH} characters`,
+      };
+    }
+    if (trimmed.includes('\0')) {
+      return { ok: false, error: `Highlight #${i + 1} contains invalid characters` };
+    }
+    cleaned.push(trimmed);
+  }
+  return { ok: true, data: cleaned };
+}
+
+function parseSortOrder(
+  value: unknown
+): { ok: true; data: number } | { ok: false; error: string } {
+  if (value === undefined || value === null || value === '') {
+    return { ok: true, data: 0 };
+  }
+  let num: number;
+  if (typeof value === 'number') {
+    num = value;
+  } else if (typeof value === 'string' && value.trim()) {
+    num = Number(value.trim());
+  } else {
+    return { ok: false, error: 'Display order must be a valid integer' };
+  }
+  if (!Number.isFinite(num) || !Number.isInteger(num)) {
+    return { ok: false, error: 'Display order must be a whole integer' };
+  }
+  if (num < MIN_SERVICE_SORT_ORDER || num > MAX_SERVICE_SORT_ORDER) {
+    return {
+      ok: false,
+      error: `Display order must be between ${MIN_SERVICE_SORT_ORDER} and ${MAX_SERVICE_SORT_ORDER}`,
+    };
+  }
+  return { ok: true, data: num };
+}
+
+function validateCanonicalCategoryAndSubcategory(
+  rawCategory: unknown,
+  rawSubcategory: unknown
+): { ok: true; category: string; subcategory: string } | { ok: false; error: string } {
+  const catRes = parseTextField(rawCategory, 'Category', 2, MAX_SERVICE_FILTER_LENGTH);
+  if (!catRes.ok) return catRes;
+
+  const subRes = parseTextField(rawSubcategory, 'Subcategory', 2, MAX_SERVICE_FILTER_LENGTH);
+  if (!subRes.ok) return subRes;
+
+  const canonicalCategory = findCanonicalServiceCategory(catRes.data);
+  if (!canonicalCategory) {
+    return {
+      ok: false,
+      error: 'Category must be one of: Reiki, Astrology, Yoga',
+    };
+  }
+
+  const canonicalSubcategory = findCanonicalServiceSubcategory(
+    canonicalCategory,
+    subRes.data
+  );
+  if (!canonicalSubcategory) {
+    return {
+      ok: false,
+      error: `Subcategory "${subRes.data}" does not belong to category "${canonicalCategory.name}"`,
+    };
+  }
+
+  return {
+    ok: true,
+    category: canonicalCategory.name,
+    subcategory: canonicalSubcategory,
+  };
+}
+
+function resolvePricingModeAndPrice(input: {
+  rawPricingMode: unknown;
+  hasPricingModeField: boolean;
+  rawPrice: unknown;
+  hasPriceField: boolean;
+  existingMode?: ServicePricingMode;
+  existingPrice?: number;
+}): { ok: true; pricingMode: ServicePricingMode; price: number } | { ok: false; error: string } {
+  let pricingMode: ServicePricingMode;
+  if (input.hasPricingModeField && input.rawPricingMode !== undefined) {
+    if (!isValidServicePricingMode(input.rawPricingMode)) {
+      return {
+        ok: false,
+        error: 'pricingMode must be one of: fixed, contact, coming_soon',
+      };
+    }
+    pricingMode = input.rawPricingMode;
+  } else if (input.existingMode) {
+    pricingMode = input.existingMode;
+  } else {
+    pricingMode = 'fixed';
+  }
+
+  if (pricingMode === 'fixed') {
+    if (input.hasPriceField) {
+      const priceRes = parsePriceRupees(input.rawPrice);
+      if (!priceRes.ok) return priceRes;
+      return { ok: true, pricingMode, price: priceRes.data };
+    }
+    if (
+      input.existingMode === 'fixed' &&
+      typeof input.existingPrice === 'number' &&
+      Number.isFinite(input.existingPrice) &&
+      input.existingPrice > 0
+    ) {
+      const preserved = parsePriceRupees(input.existingPrice);
+      if (!preserved.ok) return preserved;
+      return { ok: true, pricingMode, price: preserved.data };
+    }
+    return {
+      ok: false,
+      error: 'Service price must be greater than zero for Fixed Price services',
+    };
+  }
+
+  // Contact Us and Coming Soon services cannot have a purchasable positive price
+  if (
+    input.hasPriceField &&
+    input.rawPrice !== undefined &&
+    input.rawPrice !== null &&
+    input.rawPrice !== ''
+  ) {
+    const numericPrice =
+      typeof input.rawPrice === 'number'
+        ? input.rawPrice
+        : typeof input.rawPrice === 'string' && input.rawPrice.trim()
+          ? Number(input.rawPrice.trim())
+          : NaN;
+    if (!Number.isFinite(numericPrice) || numericPrice !== 0) {
+      return {
+        ok: false,
+        error: 'Purchasable price is not allowed for Contact Us or Coming Soon services',
+      };
+    }
+  }
+
+  return { ok: true, pricingMode, price: 0 };
+}
+
 export function validateServiceCoreFields(
   body: Record<string, unknown>
 ): { ok: true; data: ValidatedServiceFields } | { ok: false; error: string } {
+  if ('catalogId' in body && body.catalogId !== undefined) {
+    return {
+      ok: false,
+      error: 'catalogId is system-managed and cannot be set or modified',
+    };
+  }
+
   const titleRes = parseTextField(body.title, 'Service title', 2, 200);
   if (!titleRes.ok) return titleRes;
 
-  const catRes = parseTextField(body.category, 'Category', 2, 100);
-  if (!catRes.ok) return catRes;
-
-  const subRes = parseTextField(body.subcategory, 'Subcategory', 2, 100);
-  if (!subRes.ok) return subRes;
+  const catSubRes = validateCanonicalCategoryAndSubcategory(body.category, body.subcategory);
+  if (!catSubRes.ok) return catSubRes;
 
   const descRes = parseTextField(body.description, 'Description', 2, 10000);
   if (!descRes.ok) return descRes;
 
-  const priceRes = parsePriceRupees(body.price);
-  if (!priceRes.ok) return priceRes;
+  const pricingRes = resolvePricingModeAndPrice({
+    rawPricingMode: body.pricingMode,
+    hasPricingModeField: 'pricingMode' in body,
+    rawPrice: body.price,
+    hasPriceField: 'price' in body,
+  });
+  if (!pricingRes.ok) return pricingRes;
+
+  const durationRes = parseOptionalTextField(
+    body.duration,
+    'Duration',
+    MAX_SERVICE_DURATION_LENGTH
+  );
+  if (!durationRes.ok) return durationRes;
+
+  const levelRes = parseOptionalTextField(
+    body.level,
+    'Badge / level',
+    MAX_SERVICE_LEVEL_LENGTH
+  );
+  if (!levelRes.ok) return levelRes;
+
+  const featuresRes = parseFeaturesArray(body.features);
+  if (!featuresRes.ok) return featuresRes;
+
+  const sortOrderRes = parseSortOrder(body.sortOrder);
+  if (!sortOrderRes.ok) return sortOrderRes;
 
   let isActive = true;
   if ('isActive' in body && body.isActive !== undefined) {
@@ -352,10 +632,139 @@ export function validateServiceCoreFields(
     ok: true,
     data: {
       title: titleRes.data,
-      category: catRes.data,
-      subcategory: subRes.data,
+      category: catSubRes.category,
+      subcategory: catSubRes.subcategory,
       description: descRes.data,
-      price: priceRes.data,
+      pricingMode: pricingRes.pricingMode,
+      price: pricingRes.price,
+      duration: durationRes.data,
+      level: levelRes.data,
+      features: featuresRes.data,
+      sortOrder: sortOrderRes.data,
+      isActive,
+    },
+  };
+}
+
+export function validateServiceUpdateFields(
+  body: Record<string, unknown>,
+  existing: IServiceLean
+): { ok: true; data: ValidatedServiceFields } | { ok: false; error: string } {
+  if ('catalogId' in body && body.catalogId !== undefined) {
+    return {
+      ok: false,
+      error: 'catalogId is system-managed and cannot be modified',
+    };
+  }
+
+  const normalizedExisting = mapServiceDocToItem(existing);
+
+  const titleRes =
+    'title' in body && body.title !== undefined
+      ? parseTextField(body.title, 'Service title', 2, 200)
+      : { ok: true as const, data: normalizedExisting.title };
+  if (!titleRes.ok) return titleRes;
+
+  const rawCategory =
+    'category' in body && body.category !== undefined
+      ? body.category
+      : normalizedExisting.category;
+  const rawSubcategory =
+    'subcategory' in body && body.subcategory !== undefined
+      ? body.subcategory
+      : normalizedExisting.subcategory;
+
+  if (typeof rawCategory !== 'string' || typeof rawSubcategory !== 'string') {
+    return { ok: false, error: 'Category and subcategory must be strings' };
+  }
+
+  const categoryUnchanged =
+    rawCategory.trim().toLowerCase() === normalizedExisting.category.trim().toLowerCase();
+  const subcategoryUnchanged =
+    rawSubcategory.trim().toLowerCase() === normalizedExisting.subcategory.trim().toLowerCase();
+
+  let nextCategory = normalizedExisting.category;
+  let nextSubcategory = normalizedExisting.subcategory;
+
+  if (!categoryUnchanged || !subcategoryUnchanged) {
+    const catSubRes = validateCanonicalCategoryAndSubcategory(rawCategory, rawSubcategory);
+    if (!catSubRes.ok) return catSubRes;
+    nextCategory = catSubRes.category;
+    nextSubcategory = catSubRes.subcategory;
+  } else {
+    // Normalize canonical casing when matching a canonical category/subcategory,
+    // while preserving existing legacy custom pairs so old rows remain editable.
+    const canonicalCat = findCanonicalServiceCategory(rawCategory);
+    const canonicalSub = canonicalCat
+      ? findCanonicalServiceSubcategory(canonicalCat, rawSubcategory)
+      : null;
+    if (canonicalCat && canonicalSub) {
+      nextCategory = canonicalCat.name;
+      nextSubcategory = canonicalSub;
+    }
+  }
+
+  const descRes =
+    'description' in body && body.description !== undefined
+      ? parseTextField(body.description, 'Description', 2, 10000)
+      : { ok: true as const, data: normalizedExisting.description };
+  if (!descRes.ok) return descRes;
+
+  const pricingRes = resolvePricingModeAndPrice({
+    rawPricingMode: body.pricingMode,
+    hasPricingModeField: 'pricingMode' in body && body.pricingMode !== undefined,
+    rawPrice: body.price,
+    hasPriceField: 'price' in body && body.price !== undefined,
+    existingMode: normalizedExisting.pricingMode,
+    existingPrice: normalizedExisting.price,
+  });
+  if (!pricingRes.ok) return pricingRes;
+
+  const durationRes =
+    'duration' in body
+      ? parseOptionalTextField(body.duration, 'Duration', MAX_SERVICE_DURATION_LENGTH)
+      : { ok: true as const, data: normalizedExisting.duration };
+  if (!durationRes.ok) return durationRes;
+
+  const levelRes =
+    'level' in body
+      ? parseOptionalTextField(body.level, 'Badge / level', MAX_SERVICE_LEVEL_LENGTH)
+      : { ok: true as const, data: normalizedExisting.level };
+  if (!levelRes.ok) return levelRes;
+
+  const featuresRes =
+    'features' in body && body.features !== undefined
+      ? parseFeaturesArray(body.features)
+      : { ok: true as const, data: normalizedExisting.features };
+  if (!featuresRes.ok) return featuresRes;
+
+  const sortOrderRes =
+    'sortOrder' in body && body.sortOrder !== undefined
+      ? parseSortOrder(body.sortOrder)
+      : { ok: true as const, data: normalizedExisting.sortOrder };
+  if (!sortOrderRes.ok) return sortOrderRes;
+
+  let isActive = normalizedExisting.isActive;
+  if ('isActive' in body && body.isActive !== undefined) {
+    if (typeof body.isActive !== 'boolean') {
+      return { ok: false, error: 'isActive must be a boolean' };
+    }
+    isActive = body.isActive;
+  }
+
+  return {
+    ok: true,
+    data: {
+      title: titleRes.data,
+      category: nextCategory,
+      subcategory: nextSubcategory,
+      description: descRes.data,
+      pricingMode: pricingRes.pricingMode,
+      price: pricingRes.price,
+      duration: durationRes.data,
+      level: levelRes.data,
+      features: featuresRes.data,
+      sortOrder: sortOrderRes.data,
       isActive,
     },
   };
@@ -406,7 +815,8 @@ export function parseAdminServicesParams(
   const rawCategory = (searchParams.get('category') ?? '').trim();
   const rawSubcategory = (searchParams.get('subcategory') ?? '').trim();
   const rawSearch = (searchParams.get('search') ?? '').trim();
-  const rawStatus = (searchParams.get('status') ?? 'all').trim();
+  const rawStatusParam = (searchParams.get('status') ?? 'all').trim();
+  const rawStatus = rawStatusParam === 'archived' ? 'inactive' : rawStatusParam;
 
   if (rawCategory.length > MAX_SERVICE_FILTER_LENGTH || rawCategory.includes('\0')) {
     return {
@@ -636,10 +1046,17 @@ export async function handleCreateAdminService(
       category: validated.data.category,
       subcategory: validated.data.subcategory,
       description: validated.data.description,
+      pricingMode: validated.data.pricingMode,
       price: validated.data.price,
+      duration: validated.data.duration,
+      level: validated.data.level,
+      features: validated.data.features,
+      sortOrder: validated.data.sortOrder,
       isActive: validated.data.isActive,
       imageUrls: uploadedAssets.map((asset) => asset.secureUrl),
     });
+
+    revalidatePublicServiceRoutes();
 
     return withServicesNoStore(
       NextResponse.json(
@@ -711,6 +1128,16 @@ export async function handleUpdateAdminService(
   id: string | undefined,
   overrides: Partial<AdminServicesDependencies> = {}
 ): Promise<NextResponse> {
+  return withServicesNoStore(
+    await handleUpdateAdminServiceInner(request, id, overrides)
+  );
+}
+
+async function handleUpdateAdminServiceInner(
+  request: NextRequest,
+  id: string | undefined,
+  overrides: Partial<AdminServicesDependencies> = {}
+): Promise<NextResponse> {
   const deps: AdminServicesDependencies = { ...defaultDeps, ...overrides };
   let uploadedAssets: UploadedCloudinaryAsset[] = [];
 
@@ -757,15 +1184,11 @@ export async function handleUpdateAdminService(
       if (!toggled) {
         return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
       }
+      revalidatePublicServiceRoutes();
       return NextResponse.json(
         { success: true, service: mapServiceDocToItem(toggled) },
         { status: 200 }
       );
-    }
-
-    const validatedFields = validateServiceCoreFields(parsedBody.data);
-    if (!validatedFields.ok) {
-      return NextResponse.json({ success: false, error: validatedFields.error }, { status: 400 });
     }
 
     await deps.connectDb();
@@ -773,6 +1196,13 @@ export async function handleUpdateAdminService(
     if (!existing) {
       return withServicesNoStore(
         NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 })
+      );
+    }
+
+    const validatedFields = validateServiceUpdateFields(parsedBody.data, existing);
+    if (!validatedFields.ok) {
+      return withServicesNoStore(
+        NextResponse.json({ success: false, error: validatedFields.error }, { status: 400 })
       );
     }
 
@@ -841,7 +1271,12 @@ export async function handleUpdateAdminService(
       category: validatedFields.data.category,
       subcategory: validatedFields.data.subcategory,
       description: validatedFields.data.description,
+      pricingMode: validatedFields.data.pricingMode,
       price: validatedFields.data.price,
+      duration: validatedFields.data.duration,
+      level: validatedFields.data.level,
+      features: validatedFields.data.features,
+      sortOrder: validatedFields.data.sortOrder,
       isActive: validatedFields.data.isActive,
       imageUrls: nextImageUrls,
     });
@@ -859,6 +1294,8 @@ export async function handleUpdateAdminService(
     if (removedPublicIds.length > 0) {
       await deps.destroyImages(removedPublicIds);
     }
+
+    revalidatePublicServiceRoutes();
 
     return withServicesNoStore(
       NextResponse.json(
@@ -892,6 +1329,16 @@ export async function handleDeleteAdminService(
   id: string | undefined,
   overrides: Partial<AdminServicesDependencies> = {}
 ): Promise<NextResponse> {
+  return withServicesNoStore(
+    await handleDeleteAdminServiceInner(request, id, overrides)
+  );
+}
+
+async function handleDeleteAdminServiceInner(
+  request: NextRequest,
+  id: string | undefined,
+  overrides: Partial<AdminServicesDependencies> = {}
+): Promise<NextResponse> {
   const deps: AdminServicesDependencies = { ...defaultDeps, ...overrides };
 
   try {
@@ -921,7 +1368,7 @@ export async function handleDeleteAdminService(
       return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
     }
 
-    const referenced = await deps.hasPaymentReferences(id);
+    const referenced = await deps.hasPaymentReferences(id, existing.catalogId ?? null);
     if (referenced) {
       return NextResponse.json(
         {
@@ -946,6 +1393,8 @@ export async function handleDeleteAdminService(
     if (publicIdsToDestroy.length > 0) {
       await deps.destroyImages(publicIdsToDestroy);
     }
+
+    revalidatePublicServiceRoutes();
 
     return withServicesNoStore(
       NextResponse.json(

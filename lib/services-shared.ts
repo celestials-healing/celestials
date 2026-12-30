@@ -1,11 +1,24 @@
 import {
   ASTROLOGY_SERVICE_CATALOG,
   REIKI_SERVICE_CATALOG,
+  YOGA_SERVICE_CATALOG,
 } from './service-catalog';
 
 export const DEFAULT_ADMIN_SERVICES_LIMIT = 50;
 export const MAX_SERVICE_SEARCH_LENGTH = 100;
 export const MAX_SERVICE_FILTER_LENGTH = 100;
+export const MAX_SERVICE_DURATION_LENGTH = 80;
+export const MAX_SERVICE_LEVEL_LENGTH = 60;
+export const MAX_SERVICE_FEATURES_COUNT = 20;
+export const MAX_SERVICE_FEATURE_LENGTH = 200;
+export const MIN_SERVICE_SORT_ORDER = 0;
+export const MAX_SERVICE_SORT_ORDER = 100000;
+
+export const SERVICE_PRICING_MODES = ['fixed', 'contact', 'coming_soon'] as const;
+export type ServicePricingMode = (typeof SERVICE_PRICING_MODES)[number];
+
+export const SERVICE_CATEGORY_NAMES = ['Reiki', 'Astrology', 'Yoga'] as const;
+export type CanonicalServiceCategoryName = (typeof SERVICE_CATEGORY_NAMES)[number];
 
 export const SERVICE_STATUS_FILTERS = ['all', 'active', 'inactive'] as const;
 export type ServiceStatusFilter = (typeof SERVICE_STATUS_FILTERS)[number];
@@ -16,7 +29,14 @@ export interface ServiceItem {
   category: string;
   subcategory: string;
   description: string;
+  pricingMode: ServicePricingMode;
   price: number;
+  displayPrice: string;
+  duration: string;
+  level: string;
+  features: string[];
+  catalogId: string | null;
+  sortOrder: number;
   imageUrls: string[];
   isActive: boolean;
   createdAt?: string | null;
@@ -76,19 +96,85 @@ export const DEFAULT_SERVICE_CATEGORIES: readonly ServiceCategoryOption[] = [
   },
   {
     name: 'Yoga',
-    subcategories: [
-      'Core Yoga Teaching',
-      'Specialized & Therapeutic',
-      'Holistic & Mindfulness',
-      'Digital & Hybrid Services',
-      'Retreats & Certifications',
-      'Lifestyle & Merchandise',
-    ],
+    subcategories: Object.values(YOGA_SERVICE_CATALOG).map((entry) => entry.title),
   },
 ];
 
 export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function isValidServicePricingMode(value: unknown): value is ServicePricingMode {
+  return (
+    typeof value === 'string' &&
+    (SERVICE_PRICING_MODES as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Resolves pricing mode with legacy fallback when older DB documents lack `pricingMode`.
+ */
+export function resolveNormalizedPricingMode(
+  pricingMode: unknown,
+  price: unknown
+): ServicePricingMode {
+  if (isValidServicePricingMode(pricingMode)) {
+    return pricingMode;
+  }
+  return typeof price === 'number' && Number.isFinite(price) && price > 0
+    ? 'fixed'
+    : 'contact';
+}
+
+export function formatServiceDisplayPrice(
+  pricingMode: ServicePricingMode,
+  price: number
+): string {
+  if (pricingMode === 'coming_soon') {
+    return 'Coming Soon';
+  }
+  if (pricingMode === 'contact') {
+    return 'Contact Us';
+  }
+  const safePrice =
+    typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : 0;
+  return `₹${safePrice.toLocaleString('en-IN')}`;
+}
+
+export function findCanonicalServiceCategory(
+  category: string
+): ServiceCategoryOption | null {
+  const normalized = category.trim().toLowerCase();
+  if (!normalized) return null;
+  return (
+    DEFAULT_SERVICE_CATEGORIES.find(
+      (entry) => entry.name.toLowerCase() === normalized
+    ) ?? null
+  );
+}
+
+export function findCanonicalServiceSubcategory(
+  categoryOption: ServiceCategoryOption,
+  subcategory: string
+): string | null {
+  const normalized = subcategory.trim().toLowerCase();
+  if (!normalized) return null;
+  return (
+    categoryOption.subcategories.find(
+      (sub) => sub.toLowerCase() === normalized
+    ) ?? null
+  );
+}
+
+export function getServicePricingModeLabel(mode: ServicePricingMode): string {
+  switch (mode) {
+    case 'fixed':
+      return 'Fixed Price';
+    case 'contact':
+      return 'Contact Us';
+    case 'coming_soon':
+      return 'Coming Soon';
+  }
 }
 
 /**

@@ -935,4 +935,421 @@ describe('handleVerifyRazorpayPayment', () => {
     assert.equal(rejectedMissingNotes.ok, false);
     assert.equal(missingNotesHarness.storedPayments.length, 0);
   });
+
+  it('resolves DB services first for orphaned orders and confirmation emails, while locking PaymentOrder prices', async () => {
+    const customSvcId = '507f1f77bcf86cd799439888';
+    const orderId = 'order_db_svc_1';
+    const payId = 'pay_db_svc_1';
+    const sentEmails: Array<{ itemName: string; itemId?: string }> = [];
+
+    const lockedDbServiceOrder: PaymentOrderRecordData = {
+      orderId,
+      userId: USER_A_ID,
+      userEmail: 'alice@example.com',
+      itemType: 'reiki-service',
+      itemId: customSvcId,
+      amountPaise: 650000, // Locked at ₹6,500 before admin edited DB price to ₹9,000
+      amountRupees: 6500,
+      currency: 'INR',
+      status: 'CREATED',
+    };
+
+    const lockedHarness = createHarness(
+      {
+        findServiceByIdentifier: async (id) =>
+          id === customSvcId
+            ? {
+                _id: customSvcId,
+                catalogId: null,
+                title: 'Edited DB Aura Session Title',
+                category: 'Reiki',
+                pricingMode: 'fixed',
+                price: 9000,
+                isActive: false, // Archived after purchase started
+              }
+            : null,
+        fetchRazorpayOrder: async () => ({
+          id: orderId,
+          amount: 650000,
+          currency: 'INR',
+          status: 'paid',
+          notes: {
+            itemType: 'reiki-service',
+            itemId: customSvcId,
+            userId: USER_A_ID,
+            userEmail: 'alice@example.com',
+          },
+        }),
+        fetchRazorpayPayment: async () => ({
+          id: payId,
+          order_id: orderId,
+          amount: 650000,
+          currency: 'INR',
+          status: 'captured',
+          amount_refunded: 0,
+        }),
+        sendPurchaseConfirmationEmail: async (input) => {
+          sentEmails.push({ itemName: input.itemName ?? '' });
+          return true;
+        },
+        markConfirmationEmailSent: async () => undefined,
+      },
+      [],
+      [lockedDbServiceOrder]
+    );
+
+    const lockedRes = await settleVerifiedRazorpayPayment(
+      { orderId, paymentId: payId },
+      lockedHarness.deps
+    );
+    assert.equal(lockedRes.ok, true);
+    if (lockedRes.ok) {
+      assert.equal(lockedRes.payment.amount, 6500);
+      assert.equal(lockedRes.paymentOrder?.status, 'PAID');
+    }
+    assert.equal(sentEmails.length, 1);
+    assert.equal(sentEmails[0].itemName, 'Edited DB Aura Session Title');
+
+    // Orphaned order without PaymentOrder resolves custom DB service (including archived) first
+    const orphanDbHarness = createHarness({
+      findPaymentOrderByOrderId: async () => null,
+      findServiceByIdentifier: async (id) =>
+        id === 'astrology-core-vedic-astrology-consultations'
+          ? {
+              _id: '507f1f77bcf86cd799439889',
+              catalogId: 'astrology-core-vedic-astrology-consultations',
+              title: 'Vedic Astrology DB Edition',
+              category: 'Astrology',
+              pricingMode: 'fixed',
+              price: 25000, // Edited DB price
+              isActive: false,
+            }
+          : null,
+      fetchRazorpayOrder: async () => ({
+        id: 'order_orphan_db_svc',
+        amount: 2500000,
+        currency: 'INR',
+        status: 'paid',
+        notes: {
+          itemType: 'astrology-service',
+          itemId: 'astrology-core-vedic-astrology-consultations',
+          userId: USER_A_ID,
+          userEmail: 'alice@example.com',
+        },
+      }),
+      fetchRazorpayPayment: async () => ({
+        id: 'pay_orphan_db_svc',
+        order_id: 'order_orphan_db_svc',
+        amount: 2500000,
+        currency: 'INR',
+        status: 'captured',
+        amount_refunded: 0,
+      }),
+      sendPurchaseConfirmationEmail: async (input) => {
+        sentEmails.push({ itemName: input.itemName ?? '' });
+        return true;
+      },
+      markConfirmationEmailSent: async () => undefined,
+    });
+
+    const orphanRes = await settleVerifiedRazorpayPayment(
+      { orderId: 'order_orphan_db_svc', paymentId: 'pay_orphan_db_svc' },
+      orphanDbHarness.deps
+    );
+    assert.equal(orphanRes.ok, true);
+    if (orphanRes.ok) {
+      assert.equal(orphanRes.payment.amount, 25000);
+    }
+    assert.equal(sentEmails[1].itemName, 'Vedic Astrology DB Edition');
+  });
+
+  it('Prompt 10 scenarios: lowered/deleted locked PaymentOrder settles, while drifted/unavailable orphaned orders fail closed', async () => {
+    const customSvcId = '507f1f77bcf86cd799439777';
+
+    // Scenario 3: Price decreased after PaymentOrder creation still settles at locked ₹6,500
+    const decreasedOrder: PaymentOrderRecordData = {
+      orderId: 'order_locked_decreased',
+      userId: USER_A_ID,
+      userEmail: 'alice@example.com',
+      itemType: 'reiki-service',
+      itemId: customSvcId,
+      amountPaise: 650000,
+      amountRupees: 6500,
+      currency: 'INR',
+      status: 'CREATED',
+    };
+    const decreasedHarness = createHarness(
+      {
+        findServiceByIdentifier: async () => ({
+          _id: customSvcId,
+          catalogId: null,
+          title: 'Discounted Later Aura Service',
+          category: 'Reiki',
+          pricingMode: 'fixed',
+          price: 3000,
+          isActive: true,
+        }),
+        fetchRazorpayOrder: async () => ({
+          id: 'order_locked_decreased',
+          amount: 650000,
+          currency: 'INR',
+          status: 'paid',
+          notes: {
+            itemType: 'reiki-service',
+            itemId: customSvcId,
+            userId: USER_A_ID,
+            userEmail: 'alice@example.com',
+          },
+        }),
+        fetchRazorpayPayment: async () => ({
+          id: 'pay_locked_decreased',
+          order_id: 'order_locked_decreased',
+          amount: 650000,
+          currency: 'INR',
+          status: 'captured',
+          amount_refunded: 0,
+        }),
+      },
+      [],
+      [decreasedOrder]
+    );
+    const decreasedRes = await settleVerifiedRazorpayPayment(
+      { orderId: 'order_locked_decreased', paymentId: 'pay_locked_decreased' },
+      decreasedHarness.deps
+    );
+    assert.equal(decreasedRes.ok, true);
+    if (decreasedRes.ok) {
+      assert.equal(decreasedRes.payment.amount, 6500);
+    }
+
+    // Scenario 5: Deleted DB service after PaymentOrder creation still settles at locked ₹6,500 with safe email label fallback
+    const deletedLockedEmails: string[] = [];
+    const deletedLockedOrder: PaymentOrderRecordData = {
+      orderId: 'order_locked_deleted',
+      userId: USER_A_ID,
+      userEmail: 'alice@example.com',
+      itemType: 'reiki-service',
+      itemId: customSvcId,
+      amountPaise: 650000,
+      amountRupees: 6500,
+      currency: 'INR',
+      status: 'CREATED',
+    };
+    const deletedLockedHarness = createHarness(
+      {
+        findServiceByIdentifier: async () => null,
+        fetchRazorpayOrder: async () => ({
+          id: 'order_locked_deleted',
+          amount: 650000,
+          currency: 'INR',
+          status: 'paid',
+          notes: {
+            itemType: 'reiki-service',
+            itemId: customSvcId,
+            userId: USER_A_ID,
+            userEmail: 'alice@example.com',
+          },
+        }),
+        fetchRazorpayPayment: async () => ({
+          id: 'pay_locked_deleted',
+          order_id: 'order_locked_deleted',
+          amount: 650000,
+          currency: 'INR',
+          status: 'captured',
+          amount_refunded: 0,
+        }),
+        sendPurchaseConfirmationEmail: async (input) => {
+          deletedLockedEmails.push(input.itemName ?? '');
+          return true;
+        },
+        markConfirmationEmailSent: async () => undefined,
+      },
+      [],
+      [deletedLockedOrder]
+    );
+    const deletedLockedRes = await settleVerifiedRazorpayPayment(
+      { orderId: 'order_locked_deleted', paymentId: 'pay_locked_deleted' },
+      deletedLockedHarness.deps
+    );
+    assert.equal(deletedLockedRes.ok, true);
+    assert.deepEqual(deletedLockedEmails, ['Reiki Healing Service']);
+
+    // Scenarios 7/8/9: Missing PaymentOrder with lower OR higher current DB price fails closed (400)
+    for (const currentDbPrice of [30000, 49000]) {
+      const driftedOrphanHarness = createHarness({
+        findPaymentOrderByOrderId: async () => null,
+        findServiceByIdentifier: async () => ({
+          _id: '507f1f77bcf86cd799439101',
+          catalogId: 'reiki-training-reiki-level-1-2',
+          title: 'Reiki Level 1 & 2',
+          category: 'Reiki',
+          pricingMode: 'fixed',
+          price: currentDbPrice,
+          isActive: true,
+        }),
+        fetchRazorpayOrder: async () => ({
+          id: `order_orphan_drift_${currentDbPrice}`,
+          amount: 4400000,
+          currency: 'INR',
+          status: 'paid',
+          notes: {
+            itemType: 'reiki-service',
+            itemId: 'reiki-training-reiki-level-1-2',
+            userId: USER_A_ID,
+            userEmail: 'alice@example.com',
+          },
+        }),
+        fetchRazorpayPayment: async () => ({
+          id: `pay_orphan_drift_${currentDbPrice}`,
+          order_id: `order_orphan_drift_${currentDbPrice}`,
+          amount: 4400000,
+          currency: 'INR',
+          status: 'captured',
+          amount_refunded: 0,
+        }),
+      });
+      const res = await settleVerifiedRazorpayPayment(
+        { orderId: `order_orphan_drift_${currentDbPrice}`, paymentId: `pay_orphan_drift_${currentDbPrice}` },
+        driftedOrphanHarness.deps
+      );
+      assert.equal(res.ok, false);
+      if (!res.ok) assert.equal(res.status, 400);
+      assert.equal(driftedOrphanHarness.storedPayments.length, 0);
+    }
+
+    // Scenario 10 & 11: Orphaned deleted custom _id-only service fails closed (400); seeded static fallback rejects mismatch and settles exact historical match
+    const orphanDeletedCustomHarness = createHarness({
+      findPaymentOrderByOrderId: async () => null,
+      findServiceByIdentifier: async () => null,
+      fetchRazorpayOrder: async () => ({
+        id: 'order_orphan_deleted_custom',
+        amount: 650000,
+        currency: 'INR',
+        status: 'paid',
+        notes: {
+          itemType: 'reiki-service',
+          itemId: customSvcId,
+          userId: USER_A_ID,
+          userEmail: 'alice@example.com',
+        },
+      }),
+      fetchRazorpayPayment: async () => ({
+        id: 'pay_orphan_deleted_custom',
+        order_id: 'order_orphan_deleted_custom',
+        amount: 650000,
+        currency: 'INR',
+        status: 'captured',
+        amount_refunded: 0,
+      }),
+    });
+    const orphanDeletedCustomRes = await settleVerifiedRazorpayPayment(
+      { orderId: 'order_orphan_deleted_custom', paymentId: 'pay_orphan_deleted_custom' },
+      orphanDeletedCustomHarness.deps
+    );
+    assert.equal(orphanDeletedCustomRes.ok, false);
+    if (!orphanDeletedCustomRes.ok) assert.equal(orphanDeletedCustomRes.status, 400);
+    assert.equal(orphanDeletedCustomHarness.storedPayments.length, 0);
+
+    const orphanStaticMismatchHarness = createHarness({
+      findPaymentOrderByOrderId: async () => null,
+      findServiceByIdentifier: async () => null,
+      fetchRazorpayOrder: async () => ({
+        id: 'order_orphan_static_mismatch',
+        amount: 4900000, // Differs from static ₹44,000
+        currency: 'INR',
+        status: 'paid',
+        notes: {
+          itemType: 'reiki-service',
+          itemId: 'reiki-training-reiki-level-1-2',
+          userId: USER_A_ID,
+          userEmail: 'alice@example.com',
+        },
+      }),
+      fetchRazorpayPayment: async () => ({
+        id: 'pay_orphan_static_mismatch',
+        order_id: 'order_orphan_static_mismatch',
+        amount: 4900000,
+        currency: 'INR',
+        status: 'captured',
+        amount_refunded: 0,
+      }),
+    });
+    const orphanStaticMismatchRes = await settleVerifiedRazorpayPayment(
+      { orderId: 'order_orphan_static_mismatch', paymentId: 'pay_orphan_static_mismatch' },
+      orphanStaticMismatchHarness.deps
+    );
+    assert.equal(orphanStaticMismatchRes.ok, false);
+    if (!orphanStaticMismatchRes.ok) assert.equal(orphanStaticMismatchRes.status, 400);
+    assert.equal(orphanStaticMismatchHarness.storedPayments.length, 0);
+
+    // Fixed-price Yoga service settlement enforces PaymentOrder lock, category boundaries, and owner matching
+    const yogaServiceId = '507f1f77bcf86cd799439301';
+    const yogaOrderId = 'order_yoga_fixed_001';
+    const yogaPayId = 'pay_yoga_fixed_001';
+    const yogaHarness = createHarness(
+      {
+        fetchRazorpayOrder: async () => ({
+          id: yogaOrderId,
+          amount: 1000000,
+          currency: 'INR',
+          status: 'paid',
+          notes: {
+            itemType: 'yoga-service',
+            itemId: yogaServiceId,
+            userId: USER_A_ID,
+            userEmail: 'alice@example.com',
+          },
+        }),
+        fetchRazorpayPayment: async () => ({
+          id: yogaPayId,
+          order_id: yogaOrderId,
+          amount: 1000000,
+          currency: 'INR',
+          status: 'captured',
+          amount_refunded: 0,
+        }),
+      },
+      [],
+      [
+        {
+          orderId: yogaOrderId,
+          userId: USER_A_ID,
+          userEmail: 'alice@example.com',
+          itemType: 'yoga-service',
+          itemId: yogaServiceId,
+          amountPaise: 1000000,
+          amountRupees: 10000,
+          currency: 'INR',
+          status: 'CREATED',
+        },
+      ]
+    );
+
+    const wrongOwnerYogaRes = await handleVerifyRazorpayPayment(
+      makeRequest({
+        razorpay_order_id: yogaOrderId,
+        razorpay_payment_id: yogaPayId,
+        razorpay_signature: signOrderPayment(yogaOrderId, yogaPayId),
+      }),
+      {
+        ...yogaHarness.deps,
+        getUserFromRequest: async () => makeAuthPayload(USER_B_ID),
+      }
+    );
+    assert.equal(wrongOwnerYogaRes.status, 403);
+    assert.equal(yogaHarness.storedPayments.length, 0);
+
+    const okYogaRes = await handleVerifyRazorpayPayment(
+      makeRequest({
+        razorpay_order_id: yogaOrderId,
+        razorpay_payment_id: yogaPayId,
+        razorpay_signature: signOrderPayment(yogaOrderId, yogaPayId),
+      }),
+      yogaHarness.deps
+    );
+    assert.equal(okYogaRes.status, 200);
+    assert.equal(yogaHarness.storedPayments.length, 1);
+    assert.equal(yogaHarness.storedPayments[0].itemType, 'yoga-service');
+    assert.equal(yogaHarness.storedPayments[0].amount, 10000);
+  });
 });
