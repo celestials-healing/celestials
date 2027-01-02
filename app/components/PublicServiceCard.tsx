@@ -34,8 +34,8 @@ export default function PublicServiceCard({
 
   return (
     <div
-      className="flex flex-col justify-between bg-[#fdf5e9]/95 backdrop-blur-sm rounded-2xl p-6 border border-[#4a1a11]/12 shadow-[0_12px_28px_-10px_rgba(74,26,17,0.14)] hover:shadow-[0_18px_36px_-10px_rgba(74,26,17,0.24)] transition-all duration-500 hover:-translate-y-1.5 service-card"
-      style={{ animationDelay: `${index * 0.1}s` }}
+      className="flex flex-col justify-between bg-[#fdf5e9]/95 backdrop-blur-sm rounded-2xl p-6 border border-[#4a1a11]/12 shadow-[0_12px_28px_-10px_rgba(74,26,17,0.14)] hover:border-[#cf985c]/45 hover:shadow-[0_22px_42px_-12px_rgba(74,26,17,0.24)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2 service-card"
+      style={{ animationDelay: `${Math.min(index, 8) * 100}ms` }}
     >
       <div>
         <div className="flex justify-between items-start mb-4">

@@ -568,6 +568,7 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
           email: 'tara@example.com',
           password: 'Password123',
           confirmPassword: 'Password123',
+          agreeToTerms: true,
           redirectTo: '/courses',
         }),
         {
@@ -585,15 +586,12 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
         }
       );
 
-      assert.equal(okSignup.status, 201);
+      assert.equal(okSignup.status, 202);
       const okJson = await okSignup.json();
       assert.equal(okJson.success, true);
-      assert.equal(okJson.verificationEmailSent, true);
       assert.equal(okJson.requiresVerification, true);
-      assert.equal(okJson.user.isVerified, false);
-      assert.equal(okJson.user.requiresEmailVerification, true);
-      assert.equal(okJson.user.verificationToken, undefined);
-      assert.equal(okJson.user.verificationTokenHash, undefined);
+      assert.equal(okJson.user, undefined);
+      assert.equal(okJson.verificationEmailSent, undefined);
       assert.equal(JSON.stringify(okJson).includes(sentToken), false);
       const okSetCookie = okSignup.headers.get('set-cookie') || '';
       assert.equal(/auth-token=[^;]/.test(okSetCookie), false);
@@ -604,7 +602,7 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
       assert.equal(savedDocs[0].verificationTokenHash, hashVerificationToken(sentToken));
       assert.ok(savedDocs[0].verificationTokenExpiresAt instanceof Date);
 
-      // Non-blocking SMTP failure during signup still preserves registration without auto-logging in
+      // Non-blocking SMTP failure during signup still preserves registration without auto-logging in or leaking existence
       const failSignup = await handleSignupPost(
         makeJsonReq('http://localhost:3000/api/auth/signup', 'POST', {
           firstName: 'Riya',
@@ -612,6 +610,7 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
           email: 'riya@example.com',
           password: 'Password123',
           confirmPassword: 'Password123',
+          agreeToTerms: true,
         }),
         {
           env: makeEnv(),
@@ -621,12 +620,9 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
         }
       );
 
-      assert.equal(failSignup.status, 201);
+      assert.equal(failSignup.status, 202);
       const failJson = await failSignup.json();
-      assert.equal(failJson.success, true);
-      assert.equal(failJson.verificationEmailSent, false);
-      assert.equal(failJson.requiresVerification, true);
-      assert.equal(failJson.user.email, 'riya@example.com');
+      assert.deepEqual(failJson, okJson);
       const failSetCookie = failSignup.headers.get('set-cookie') || '';
       assert.equal(/auth-token=[^;]/.test(failSetCookie), false);
       assert.equal(/refresh-token=[^;]/.test(failSetCookie), false);
@@ -1259,6 +1255,7 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
       (User as unknown as { findOne: unknown }).findOne = async () => ({
         _id: new mongoose.Types.ObjectId(),
         email: 'pending@example.com',
+        firstName: 'Pending',
         isVerified: false,
         requiresEmailVerification: true,
       });
@@ -1270,12 +1267,14 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
           email: 'pending@example.com',
           password: 'Password123',
           confirmPassword: 'Password123',
+          agreeToTerms: true,
         }),
         { env: makeEnv() }
       );
-      assert.equal(pendingSignupRes.status, 409);
+      assert.equal(pendingSignupRes.status, 202);
       const pendingJson = await pendingSignupRes.json();
-      assert.equal(pendingJson.code, 'EMAIL_PENDING_VERIFICATION');
+      assert.equal(pendingJson.code, undefined);
+      assert.equal(pendingJson.success, true);
       assert.equal(pendingJson.requiresVerification, true);
 
       (User as unknown as { findOne: unknown }).findOne = async () => ({
@@ -1292,12 +1291,13 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
           email: 'verified-dup@example.com',
           password: 'Password123',
           confirmPassword: 'Password123',
+          agreeToTerms: true,
         }),
         { env: makeEnv() }
       );
-      assert.equal(verifiedDupRes.status, 409);
+      assert.equal(verifiedDupRes.status, 202);
       const verifiedJson = await verifiedDupRes.json();
-      assert.equal(verifiedJson.code, undefined);
+      assert.deepEqual(verifiedJson, pendingJson);
 
       const registerSrc = fs.readFileSync(path.join(ROOT, 'app', 'Register', 'page.tsx'), 'utf8');
       const loginSrc = fs.readFileSync(path.join(ROOT, 'app', 'login', 'page.tsx'), 'utf8');
@@ -1305,7 +1305,7 @@ describe('SMTP Phase 3 — Complete Email Verification Integration (Zero DB / Mo
         path.join(ROOT, 'app', 'verify-email', 'VerifyEmailClient.tsx'),
         'utf8'
       );
-      assert.ok(registerSrc.includes('EMAIL_PENDING_VERIFICATION'));
+      assert.equal(registerSrc.includes('EMAIL_PENDING_VERIFICATION'), false);
       assert.ok(loginSrc.includes('EMAIL_NOT_VERIFIED'));
       assert.ok(loginSrc.includes('Resend Verification Email'));
       assert.ok(verifyClientSrc.includes('Request a new verification email'));

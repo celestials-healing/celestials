@@ -143,12 +143,13 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
           email: 'user1-rl@example.com',
           password: 'Password123!',
           confirmPassword: 'Password123!',
+          agreeToTerms: true,
           subscribeNewsletter: false,
         },
         { headers: { 'x-forwarded-for': '198.51.100.1' } }
       )
     );
-    assert.equal(signupUserRes.status, 201);
+    assert.equal(signupUserRes.status, 202);
 
     const signupUser2Res = await signupPOST(
       jsonReq(
@@ -160,11 +161,12 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
           email: 'user2-rl@example.com',
           password: 'Password123!',
           confirmPassword: 'Password123!',
+          agreeToTerms: true,
         },
         { headers: { 'x-forwarded-for': '198.51.100.2' } }
       )
     );
-    assert.equal(signupUser2Res.status, 201);
+    assert.equal(signupUser2Res.status, 202);
 
     const signupAdminRes = await signupPOST(
       jsonReq(
@@ -176,11 +178,12 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
           email: 'admin-rl@example.com',
           password: 'AdminPassword123!',
           confirmPassword: 'AdminPassword123!',
+          agreeToTerms: true,
         },
         { headers: { 'x-forwarded-for': '198.51.100.3' } }
       )
     );
-    assert.equal(signupAdminRes.status, 201);
+    assert.equal(signupAdminRes.status, 202);
 
     await UserModel.updateMany(
       {
@@ -513,7 +516,7 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
     assert.equal(sprayBlocked.status, 429);
   });
 
-  it('6. POST /api/auth/signup enforces SIGNUP_CREATE_IP (5/60m) and SIGNUP_BURST_IP (15/15m)', async () => {
+  it('6. POST /api/auth/signup enforces SIGNUP_CREATE_IP (20/60m), SIGNUP_EMAIL_TARGET (5/60m), and SIGNUP_BURST_IP (20/15m)', async () => {
     const createHeaders = { 'x-forwarded-for': '198.51.100.20' };
     for (let i = 1; i <= 5; i += 1) {
       const res = await signupPOST(
@@ -523,35 +526,58 @@ describe('Batch 5D — Rate Limiting & Abuse Protection', () => {
           {
             firstName: `Signup${i}`,
             lastName: 'Tester',
-            email: `signup-rl-${i}@example.com`,
+            email: 'shared-target@example.com',
             password: 'Password123!',
             confirmPassword: 'Password123!',
+            agreeToTerms: true,
           },
           { headers: createHeaders }
         )
       );
-      assert.equal(res.status, 201);
+      assert.equal(res.status, 202);
     }
-    const blockedCreate = await signupPOST(
+    const blockedEmail = await signupPOST(
       jsonReq(
         'http://localhost:3000/api/auth/signup',
         'POST',
         {
           firstName: 'Signup6',
-          lastName: 'Blocked',
-          email: 'signup-rl-6@example.com',
+          lastName: 'BlockedEmail',
+          email: 'shared-target@example.com',
           password: 'Password123!',
           confirmPassword: 'Password123!',
+          agreeToTerms: true,
         },
         { headers: createHeaders }
       )
     );
-    assert.equal(blockedCreate.status, 429);
-    assert.ok(Number(blockedCreate.headers.get('retry-after')) >= 1);
+    assert.equal(blockedEmail.status, 429);
+    assert.ok(Number(blockedEmail.headers.get('retry-after')) >= 1);
+
+    // Distinct users sharing one NAT/Wi-Fi IP are not blocked after 5 signups (ceiling raised to 20/60m)
+    const sharedWifiHeaders = { 'x-forwarded-for': '198.51.100.22' };
+    for (let i = 1; i <= 6; i += 1) {
+      const res = await signupPOST(
+        jsonReq(
+          'http://localhost:3000/api/auth/signup',
+          'POST',
+          {
+            firstName: `Shared${i}`,
+            lastName: 'User',
+            email: `shared-wifi-${i}@example.com`,
+            password: 'Password123!',
+            confirmPassword: 'Password123!',
+            agreeToTerms: true,
+          },
+          { headers: sharedWifiHeaders }
+        )
+      );
+      assert.equal(res.status, 202);
+    }
 
     // Burst limit also catches repeated malformed requests on an IP
     const burstHeaders = { 'x-forwarded-for': '198.51.100.21' };
-    for (let i = 1; i <= 15; i += 1) {
+    for (let i = 1; i <= 20; i += 1) {
       const res = await signupPOST(
         jsonReq('http://localhost:3000/api/auth/signup', 'POST', undefined, {
           rawBody: '{bad-json',

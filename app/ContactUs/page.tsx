@@ -331,6 +331,16 @@ export default function ContactUs() {
           transform: translateY(-1px);
           box-shadow: 0 5px 15px rgba(77, 85, 87, 0.1);
         }
+
+        @media (prefers-reduced-motion: reduce) {
+          .fade-in-up,
+          .fade-in-left,
+          .fade-in-right {
+            opacity: 1 !important;
+            transform: none !important;
+            animation: none !important;
+          }
+        }
       `}</style>
     </div>
   );

@@ -397,6 +397,19 @@ function LoginPageContent() {
         input:focus {
           transform: scale(1.01);
         }
+
+        @media (prefers-reduced-motion: reduce) {
+          .fade-in,
+          .slide-left,
+          .slide-right,
+          .feature-item,
+          .check-mark {
+            opacity: 1 !important;
+            transform: none !important;
+            animation: none !important;
+            stroke-dashoffset: 0 !important;
+          }
+        }
       `}</style>
     </div>
   );

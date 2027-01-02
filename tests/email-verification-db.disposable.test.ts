@@ -519,6 +519,7 @@ describe(
           email: 'real-signup-rot@example.com',
           password: 'Password123',
           confirmPassword: 'Password123',
+          agreeToTerms: true,
         }),
         {
           env: testEnv,
@@ -528,7 +529,7 @@ describe(
           },
         }
       );
-      assert.equal(signupRes.status, 201);
+      assert.equal(signupRes.status, 202);
       const savedSignupRaw = await UserModel.collection.findOne({ email: 'real-signup-rot@example.com' });
       assert.equal('verificationToken' in (savedSignupRaw ?? {}), false);
       assert.equal(savedSignupRaw?.verificationTokenHash, hashVerificationToken(signupRaw));
@@ -555,6 +556,7 @@ describe(
           email: 'real-signup-smtp-fail@example.com',
           password: 'Password123',
           confirmPassword: 'Password123',
+          agreeToTerms: true,
         }),
         {
           env: testEnv,
@@ -566,11 +568,11 @@ describe(
           },
         }
       );
-      assert.equal(failSignupRes.status, 201);
+      assert.equal(failSignupRes.status, 202);
       const failSignupJson = await failSignupRes.json();
       assert.equal(failSignupJson.success, true);
-      assert.equal(failSignupJson.verificationEmailSent, false);
-      assert.equal(failSignupJson.user.isVerified, false);
+      assert.equal(failSignupJson.requiresVerification, true);
+      assert.equal(failSignupJson.user, undefined);
 
       let recoveredToken = '';
       const recoverRes = await handleResendVerificationPost(

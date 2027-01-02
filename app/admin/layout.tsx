@@ -1,9 +1,22 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireAdminFromCookies } from '@/lib/auth';
 import { AdminIdentityProvider } from './_components/AdminIdentityContext';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: {
+    default: 'Admin Dashboard',
+    template: '%s | Admin — Celestials Healing',
+  },
+  description: 'Administrator management panel for Celestials Healing.',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function AdminLayout({
   children,

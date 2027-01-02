@@ -53,7 +53,7 @@ const ReikiFAQs = () => {
             </svg>
             <span className="h-px flex-1 bg-gradient-to-r from-[#4a1a11]/30 to-transparent" />
           </div>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold italic mb-4 text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>FAQs</h1>
+          <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold italic mb-4 text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>FAQs</h2>
           <p className="text-base md:text-lg text-[#4a1a11]/90 leading-relaxed">Find answers to your questions about our Reiki certification course and related services.</p>
           {/* <button className="border border-[#4A1A11] text-white py-2 px-6 bg-[#4A1A11] hover:bg-gray-800 transition-colors">
             Contact
@@ -70,21 +70,25 @@ const ReikiFAQs = () => {
                 type="button"
                 className="w-full py-4 sm:py-5 flex justify-between items-center text-left gap-4 cursor-pointer"
                 onClick={() => toggleFAQ(index)}
+                aria-expanded={openIndex === index}
               >
                 <h2 className="text-base sm:text-lg font-semibold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
                   {item.question}
                 </h2>
                 <ChevronUpIcon
-                  className={`h-5 w-5 shrink-0 text-[#541b0c] transition-transform duration-300 ${openIndex === index ? '' : 'rotate-180'}`}
+                  className={`h-5 w-5 shrink-0 text-[#541b0c] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${openIndex === index ? '' : 'rotate-180'}`}
                 />
               </button>
               <div
-                className={`overflow-hidden transition-all duration-300 ${openIndex === index ? 'max-h-96 pb-5' : 'max-h-0'
-                  }`}
+                className={`grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  openIndex === index ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
               >
-                <p className="text-sm sm:text-base text-[#4a1a11]/85 leading-relaxed border-t border-[#4a1a11]/10 pt-3">
-                  {item.answer}
-                </p>
+                <div className="overflow-hidden">
+                  <p className="text-sm sm:text-base text-[#4a1a11]/85 leading-relaxed border-t border-[#4a1a11]/10 pt-3 pb-5">
+                    {item.answer}
+                  </p>
+                </div>
               </div>
             </div>
           ))}

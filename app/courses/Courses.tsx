@@ -56,7 +56,7 @@ export default function ReikiServicesShowcase({
   }) => (
     <button
       onClick={() => setSelectedCategory(title)}
-      className={`flex items-center gap-2.5 px-5 py-3 rounded-full text-sm sm:text-base font-semibold transition-all duration-300 cursor-pointer ${isActive
+      className={`flex items-center gap-2.5 px-5 py-3 rounded-full text-sm sm:text-base font-semibold transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer ${isActive
         ? 'bg-gradient-to-r from-[#541b0c] to-[#3d1308] text-white shadow-[0_8px_20px_-6px_rgba(74,26,17,0.4)]'
         : 'bg-[#fdf5e9]/90 text-[#4a1a11] border border-[#4a1a11]/15 hover:bg-[#fdf5e9] shadow-xs'
         }`}
@@ -87,7 +87,7 @@ export default function ReikiServicesShowcase({
         {/* Header */}
         <Reveal variant="fadeUp">
           <div className="text-center mb-14">
-            <h1
+            <h2
               className="text-4xl sm:text-5xl md:text-6xl font-bold text-[#4a1a11] mb-5 leading-tight tracking-tight"
               style={{ fontFamily: 'Playfair Display' }}
             >
@@ -95,7 +95,7 @@ export default function ReikiServicesShowcase({
               <span className="block italic text-[#541b0c]">
                 Through Reiki Healing
               </span>
-            </h1>
+            </h2>
             <p className="text-base sm:text-lg text-[#4a1a11]/90 max-w-3xl mx-auto leading-relaxed">
               Experience the ancient Japanese art of energy healing. Our comprehensive Reiki services
               offer transformation, balance, and deep healing for body, mind, and spirit.
@@ -140,7 +140,10 @@ export default function ReikiServicesShowcase({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 mb-16">
+          <div
+            key={activeCategory}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 mb-16 animate-celestial-tab-switch"
+          >
             {activeServices.map((service, index) => (
               <PublicServiceCard key={service._id} service={service} index={index} />
             ))}
@@ -222,10 +225,35 @@ export default function ReikiServicesShowcase({
           }
         }
 
+        @keyframes serviceCardReveal {
+          from {
+            opacity: 0;
+            transform: translateY(22px) scale(0.985);
+            filter: blur(3px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+          }
+        }
+
         .service-card {
           opacity: 0;
-          transform: translateY(30px);
-          animation: fadeInUp 0.6s ease-out forwards;
+          transform: translateY(22px) scale(0.985);
+          animation: serviceCardReveal 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .service-card,
+          .fade-in-up,
+          .animate-pulse,
+          .animate-float {
+            opacity: 1;
+            transform: none;
+            filter: none;
+            animation: none !important;
+          }
         }
 
         .hover\\:scale-102:hover {

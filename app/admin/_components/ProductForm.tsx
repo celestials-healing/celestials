@@ -237,11 +237,12 @@ export default function ProductForm({
       )}
 
       <div>
-        <label className="mb-1 block font-semibold">Product Images</label>
+        <label htmlFor="product-images" className="mb-1 block font-semibold">Product Images</label>
         <p className="mb-2 text-xs text-[#4D5557]">
           JPEG, PNG, or WebP only (max {ADMIN_IMAGE_MAX_COUNT} images total, 5 MB each).
         </p>
         <input
+          id="product-images"
           ref={fileInputRef}
           type="file"
           multiple
@@ -311,8 +312,9 @@ export default function ProductForm({
       </div>
 
       <div>
-        <label className="mb-1 block font-semibold">Name</label>
+        <label htmlFor="product-name" className="mb-1 block font-semibold">Name</label>
         <input
+          id="product-name"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -324,8 +326,9 @@ export default function ProductForm({
       </div>
 
       <div>
-        <label className="mb-1 block font-semibold">Description</label>
+        <label htmlFor="product-description" className="mb-1 block font-semibold">Description</label>
         <textarea
+          id="product-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           disabled={submitting}
@@ -354,8 +357,9 @@ export default function ProductForm({
       </div>
 
       <div>
-        <label className="mb-1 block font-semibold">Delivery Info</label>
+        <label htmlFor="product-delivery-info" className="mb-1 block font-semibold">Delivery Info</label>
         <input
+          id="product-delivery-info"
           type="text"
           value={deliveryInfo}
           onChange={(e) => setDeliveryInfo(e.target.value)}
@@ -367,8 +371,9 @@ export default function ProductForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block font-semibold">On Sale</label>
+          <label htmlFor="product-on-sale" className="mb-1 block font-semibold">On Sale</label>
           <select
+            id="product-on-sale"
             value={onSale}
             onChange={(e) => setOnSale(e.target.value === 'Yes' ? 'Yes' : 'No')}
             disabled={submitting}
@@ -380,8 +385,9 @@ export default function ProductForm({
         </div>
 
         <div>
-          <label className="mb-1 block font-semibold">Regular Price (₹)</label>
+          <label htmlFor="product-regular-price" className="mb-1 block font-semibold">Regular Price (₹)</label>
           <input
+            id="product-regular-price"
             type="number"
             min="1"
             step="0.01"
@@ -395,8 +401,9 @@ export default function ProductForm({
         </div>
 
         <div>
-          <label className="mb-1 block font-semibold">Final Sale Price (₹)</label>
+          <label htmlFor="product-sale-price" className="mb-1 block font-semibold">Final Sale Price (₹)</label>
           <input
+            id="product-sale-price"
             type="number"
             min="0"
             step="0.01"

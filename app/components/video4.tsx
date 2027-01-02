@@ -96,12 +96,12 @@ export default function WellnessLandingPage() {
 
           {/* Text Section */}
           <div className="text-center mb-14">
-            <h1
-              className="text-4xl sm:text-5xl lg:text-6xl font-bold italic text-[#4a1a11] mb-5 tracking-tight"
+            <h2
+              className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[#4a1a11] mb-5 tracking-tight"
               style={{ fontFamily: 'Playfair Display' }}
             >
               Embrace Your Journey to Inner Peace
-            </h1>
+            </h2>
             <p className="text-base sm:text-lg lg:text-xl text-[#4a1a11]/90 max-w-3xl mx-auto leading-relaxed">
               Welcome to a sanctuary of spirituality and devotion. Here, you can explore
               paths to tranquility through our offerings in Reiki, astrology, tarot, and

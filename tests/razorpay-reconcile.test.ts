@@ -14,6 +14,7 @@ import {
   MAX_RECONCILE_BATCH_SIZE,
   type ReconcileDependencies,
 } from '../lib/razorpay-reconcile';
+import { handleCronReconcilePayments } from '../lib/cron-reconcile';
 import {
   verifyPaymentWithRecovery,
   type CheckoutVerifyPayload,
@@ -666,5 +667,55 @@ describe('Admin payment reconciliation & checkout recovery (isolated MongoDB)', 
       'PAID'
     );
     assert.equal(await TempPayment.countDocuments({ orderId: 'order_abandoned_1', status: 'SUCCESS' }), 1);
+  });
+
+  it('handleCronReconcilePayments enforces CRON_SECRET config/auth and reconciles via Bearer token', async () => {
+    const cronReq = (authHeader?: string) =>
+      new NextRequest('http://localhost:3000/api/cron/reconcile-payments', {
+        method: 'GET',
+        headers: authHeader ? { authorization: authHeader } : {},
+      });
+
+    const missingSecretRes = await handleCronReconcilePayments(cronReq('Bearer any'), {
+      getCronSecret: () => null,
+    });
+    assert.equal(missingSecretRes.status, 503);
+
+    const shortSecretRes = await handleCronReconcilePayments(cronReq('Bearer short-secret'), {
+      getCronSecret: () => 'short-secret',
+    });
+    assert.equal(shortSecretRes.status, 503);
+
+    const validSecret = 'a'.repeat(32);
+    const badBearerRes = await handleCronReconcilePayments(cronReq(`Bearer ${'b'.repeat(32)}`), {
+      getCronSecret: () => validSecret,
+    });
+    assert.equal(badBearerRes.status, 401);
+
+    let receivedLimit = 0;
+    const okCronRes = await handleCronReconcilePayments(cronReq(`Bearer ${validSecret}`), {
+      getCronSecret: () => validSecret,
+      reconcileOrders: async (limit = 25) => {
+        receivedLimit = limit;
+        return {
+          ok: true,
+          summary: {
+            ordersInspected: 2,
+            recovered: 1,
+            alreadyPaid: 1,
+            pendingOrFailed: 0,
+            errors: 0,
+            batchLimit: limit,
+          },
+          results: [],
+        };
+      },
+    });
+    assert.equal(okCronRes.status, 200);
+    assert.equal(receivedLimit, 25);
+    assert.match(okCronRes.headers.get('cache-control') ?? '', /no-store/);
+    const cronJson = await okCronRes.json();
+    assert.equal(cronJson.success, true);
+    assert.equal(cronJson.summary.recovered, 1);
   });
 });

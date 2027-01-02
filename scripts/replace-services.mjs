@@ -28,6 +28,7 @@ function loadTranspiledReplacementModules() {
   try {
     fs.mkdirSync(libTempDir, { recursive: true });
     fs.mkdirSync(modelsTempDir, { recursive: true });
+    fs.writeFileSync(path.join(tempDir, 'package.json'), '{"type":"commonjs"}\n', 'utf8');
 
     const files = [
       { src: path.join(projectRoot, 'lib', 'service-catalog.ts'), out: path.join(libTempDir, 'service-catalog.js') },

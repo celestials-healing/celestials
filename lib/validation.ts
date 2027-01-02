@@ -375,6 +375,13 @@ export function validateSignupData(data: SignupData | Record<string, unknown>): 
     errors.push({ field: 'confirmPassword', message: 'Passwords do not match' });
   }
 
+  if (record.agreeToTerms !== true) {
+    errors.push({
+      field: 'agreeToTerms',
+      message: 'You must agree to the terms and conditions',
+    });
+  }
+
   if (
     record.subscribeNewsletter !== undefined &&
     typeof record.subscribeNewsletter !== 'boolean'

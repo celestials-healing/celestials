@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import ProductsSection from "./ProductsSection";
 import { getPublicProducts } from "@/lib/public-catalogue";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Spiritual Wellness Products",
+  description:
+    "Browse curated holistic wellness products, crystals, and healing essentials from Celestials Healing.",
+};
 
 export default async function Home() {
   const products = await getPublicProducts();

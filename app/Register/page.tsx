@@ -38,7 +38,6 @@ function SignUpPageContent() {
   const [isResending, setIsResending] = useState(false);
   const [resendFeedback, setResendFeedback] = useState('');
   const [resendError, setResendError] = useState('');
-  const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
   const submittingRef = useRef(false);
   const resendingRef = useRef(false);
 
@@ -54,9 +53,6 @@ function SignUpPageContent() {
     }));
 
     if (name === 'email') {
-      if (pendingVerificationEmail) {
-        setPendingVerificationEmail('');
-      }
       if (emailTouched || errors.email) {
         const emailCheck = validateEmailAddress(value);
         setErrors(prev => ({
@@ -127,7 +123,6 @@ function SignUpPageContent() {
 
     submittingRef.current = true;
     setIsLoading(true);
-    setPendingVerificationEmail('');
     setResendFeedback('');
     setResendError('');
     try {
@@ -142,8 +137,8 @@ function SignUpPageContent() {
           await refreshUser().catch(() => undefined);
         }
         setSignupOutcome({
-          email: response.user?.email || formData.email.trim().toLowerCase(),
-          verificationEmailSent: response.verificationEmailSent !== false,
+          email: formData.email.trim().toLowerCase(),
+          verificationEmailSent: true,
         });
       } else {
         const errorMap: Record<string, string> = {};
@@ -152,9 +147,6 @@ function SignUpPageContent() {
         });
         if (!errorMap.general && (!response.errors || response.errors.length === 0)) {
           errorMap.general = response.message || 'Unable to create account. Please try again.';
-        }
-        if (response.code === 'EMAIL_PENDING_VERIFICATION') {
-          setPendingVerificationEmail(formData.email.trim().toLowerCase());
         }
         setErrors(errorMap);
       }
@@ -186,7 +178,6 @@ function SignUpPageContent() {
           'If an eligible unverified account exists for that email, verification instructions have been sent.';
         setResendFeedback(feedbackMsg);
         if (!signupOutcome) {
-          setPendingVerificationEmail('');
           setErrors({});
           setSignupOutcome({
             email: targetEmail,
@@ -279,11 +270,11 @@ function SignUpPageContent() {
                   </h2>
                   {signupOutcome.verificationEmailSent ? (
                     <p className="text-sm sm:text-base text-[#494949]">
-                      We sent a verification email to{' '}
+                      If{' '}
                       <span className="font-semibold text-[#4a1a11]">
                         {signupOutcome.email}
-                      </span>
-                      . Please check your inbox and spam folder, and click the verification link within 24 hours before signing in.
+                      </span>{' '}
+                      is eligible for registration, verification instructions have been sent. Please check your inbox and spam folder, and click the verification link within 24 hours before signing in (or sign in if you already have an account).
                     </p>
                   ) : (
                     <p className="text-sm sm:text-base text-[#494949]">
@@ -331,29 +322,6 @@ function SignUpPageContent() {
               {errors.general && (
                 <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded-xl text-sm">
                   {errors.general}
-                </div>
-              )}
-              {pendingVerificationEmail && (
-                <div className="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-3 rounded-xl text-sm space-y-2.5">
-                  <p className="font-medium">
-                    Already signed up with{' '}
-                    <span className="font-semibold break-all">{pendingVerificationEmail}</span>{' '}
-                    but haven&apos;t verified yet?
-                  </p>
-                  {resendError && (
-                    <p className="text-xs text-red-700" role="alert">
-                      {resendError}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleResendVerification(pendingVerificationEmail)}
-                    disabled={isResending}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#541b0c] hover:bg-[#3d1308] rounded-full transition disabled:opacity-50 cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                    {isResending ? 'Sending Link...' : 'Resend Verification Email'}
-                  </button>
                 </div>
               )}
               {/* Name Fields */}
@@ -547,6 +515,15 @@ function SignUpPageContent() {
         input:focus {
           transform: translateY(-1px);
           box-shadow: 0 5px 15px rgba(77, 85, 87, 0.1);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .pop-up,
+          .slide-in {
+            opacity: 1 !important;
+            transform: none !important;
+            animation: none !important;
+          }
         }
       `}</style>
     </div>

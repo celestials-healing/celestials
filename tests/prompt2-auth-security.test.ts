@@ -540,6 +540,7 @@ describe('Prompt 2 — Authentication & Account Security', () => {
               email: CUSTOMER_EMAIL,
               password: 'Password123',
               confirmPassword: 'Password123',
+              agreeToTerms: true,
             }),
           })
         );

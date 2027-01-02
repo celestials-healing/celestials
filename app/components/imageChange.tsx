@@ -164,10 +164,10 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
               {features.map((feature, index) => (
                 <div
                   key={index}
-                  className={`absolute inset-0 transition-all duration-700 ease-in-out ${
-                    currentImage === index 
-                      ? 'opacity-100 scale-100' 
-                      : 'opacity-0 scale-95'
+                  className={`absolute inset-0 transition-all duration-[1300ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    currentImage === index
+                      ? 'opacity-100 scale-100'
+                      : 'opacity-0 scale-105'
                   }`}
                 >
                   <Image
@@ -182,8 +182,7 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
               ))}
               
               <div 
-                className="absolute -bottom-10 -right-10 w-32 h-32 opacity-20"
-                style={{ animation: 'rotateSlow 40s linear infinite' }}
+                className="imagechange-glow-spin absolute -bottom-10 -right-10 w-32 h-32 opacity-20"
               >
                 <div className="w-full h-full bg-[#f6cf92] rounded-full blur-xl" />
               </div>
@@ -274,6 +273,18 @@ const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
         .animate-fadeIn {
           animation: fadeIn 1s ease-out both;
+        }
+
+        .imagechange-glow-spin {
+          animation: rotateSlow 40s linear infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .animate-fadeIn,
+          .imagechange-glow-spin {
+            animation: none !important;
+            transform: none !important;
+          }
         }
       `}</style>
     </div>

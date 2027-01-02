@@ -16,6 +16,7 @@ export interface SignupData {
   email: string;
   password: string;
   confirmPassword: string;
+  agreeToTerms?: boolean;
   subscribeNewsletter?: boolean;
   redirectTo?: string;
 }
@@ -34,18 +35,27 @@ export interface User {
   isAdmin?: boolean;
 }
 
+export function buildApiUrl(baseUrl: string, endpoint: string): string {
+  const normalizedBase = baseUrl.trim().replace(/\/+$/, '');
+  const trimmedEndpoint = endpoint.trim();
+  const normalizedEndpoint = trimmedEndpoint.startsWith('/')
+    ? trimmedEndpoint
+    : `/${trimmedEndpoint}`;
+  return `${normalizedBase}/api${normalizedEndpoint}`;
+}
+
 class ApiClient {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+    this.baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
   }
 
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
-    const url = `${this.baseUrl}/api${endpoint}`;
+    const url = buildApiUrl(this.baseUrl, endpoint);
 
     const config: RequestInit = {
       headers: {

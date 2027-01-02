@@ -167,12 +167,12 @@ const Carousel = () => {
             <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#4a1a11]/25 to-[#4a1a11]/35" />
           </div>
 
-          <h1
+          <h2
             className="text-4xl sm:text-5xl md:text-6xl font-bold italic mb-3 text-[#4a1a11] text-center tracking-tight"
             style={{ fontFamily: 'Playfair Display' }}
           >
             Our Offerings
-          </h1>
+          </h2>
 
           <p className="mb-12 text-base md:text-lg italic text-[#4a1a11]/85 text-center max-w-3xl mx-auto">
             A wide range of services are provided to help you understand yourself better and make
@@ -213,7 +213,7 @@ const Carousel = () => {
                     width={350}
                     height={460}
                     onClick={() => setActiveIndex(i)}
-                    className={`absolute object-cover object-center transition-all duration-500 ease-in-out rounded-2xl cursor-pointer
+                    className={`absolute object-cover object-center transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] rounded-2xl cursor-pointer
                       ${indexDiff === 0 ? "w-[350px] h-[460px] translate-x-12 z-30 brightness-100 border-2 border-[#f6cf92]/80 shadow-[0_22px_48px_-12px_rgba(74,26,17,0.34)]" : ""}
                       ${indexDiff === 1 ? "w-[310px] h-[410px] -translate-x-14 z-20 brightness-75 border border-[#f6cf92]/50 shadow-xl" : ""}
                       ${indexDiff === 2 ? "w-[275px] h-[365px] -translate-x-36 z-10 brightness-50 border border-[#f6cf92]/40 shadow-lg" : ""}

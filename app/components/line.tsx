@@ -57,6 +57,13 @@ export default function ScrollingStrip() {
             transform: scale(1.1);
           }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+          .animate-scroll {
+            animation: none !important;
+            transform: none !important;
+          }
+        }
       `}</style>
     </div>
   );

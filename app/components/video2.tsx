@@ -1,6 +1,5 @@
 "use client"
 import { useState } from 'react';
-import Head from 'next/head';
 import Link from 'next/link';
 import WaveBackdrop from './WaveBackdrop';
 import Reveal from './Reveal';
@@ -44,12 +43,13 @@ const VideoPlayer = ({ videoUrl }: { videoUrl: string }) => {
         />
       ) : (
         <div className="flex items-center justify-center w-full h-full">
-          <button className="rounded-full bg-[#fdf5e9] border border-[#f6cf92] p-4 flex items-center justify-center shadow-lg">
+          <button type="button" aria-label="Play video preview" className="rounded-full bg-[#fdf5e9] border border-[#f6cf92] p-4 flex items-center justify-center shadow-lg">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               className="h-8 w-8 text-[#541b0c]"
               viewBox="0 0 20 20"
               fill="currentColor"
+              aria-hidden="true"
             >
               <path
                 fillRule="evenodd"
@@ -69,21 +69,16 @@ export default function WellnessLandingPage2() {
   const [videoUrl] = useState<string>('');
 
   return (
-    <div className="relative bg-gradient-to-b from-[#fdf5e9] via-[#fbe8cb] to-[#fbe8cb] pt-4 pb-24 sm:pb-28 overflow-hidden">
-      <Head>
-        <title>Inner Peace Journey</title>
-        <meta name="description" content="Find your path to inner peace" />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
+    <section className="relative bg-gradient-to-b from-[#fdf5e9] via-[#fbe8cb] to-[#fbe8cb] pt-4 pb-24 sm:pb-28 overflow-hidden">
       <WaveBackdrop variant="flowA" bottomColor="#fbe8cb" />
-      <main className="relative z-10">
+      <div className="relative z-10">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-16 md:py-20">
           <div className="lg:flex lg:items-center lg:justify-between gap-12">
             {/* Left side - Heading and text */}
             <Reveal variant="fadeLeft" className="lg:w-1/2 mb-10 lg:mb-0 text-center lg:text-left">
-              <h1 className="text-4xl sm:text-5xl font-bold italic text-[#4a1a11] mb-5 leading-tight" style={{ fontFamily: 'Playfair Display' }}>
+              <h2 className="text-4xl sm:text-5xl font-bold italic text-[#4a1a11] mb-5 leading-tight" style={{ fontFamily: 'Playfair Display' }}>
                 Embrace Your Journey to Inner Peace
-              </h1>
+              </h2>
               <p className="text-base sm:text-lg mb-8 text-[#4a1a11]/90 leading-relaxed">
                 Welcome to a sanctuary of spirituality and devotion. Here, you can explore
                 paths to tranquility through our offerings in Reiki, astrology, tarot, and
@@ -121,7 +116,7 @@ export default function WellnessLandingPage2() {
             </Reveal>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </section>
   );
 }

@@ -157,16 +157,20 @@ describe('Mongoose 9 / MongoDB 7 isolated integration tests', () => {
           email: 'user-m9@example.com',
           password: 'Password123!',
           confirmPassword: 'Password123!',
+          agreeToTerms: true,
           subscribeNewsletter: true,
         })
       );
-      assert.equal(signupRes.status, 201);
+      assert.equal(signupRes.status, 202);
       const signupJson = await signupRes.json();
       assert.equal(signupJson.success, true);
       assert.equal(signupJson.requiresVerification, true);
-      assert.equal(signupJson.user.isVerified, false);
+      assert.equal(signupJson.user, undefined);
       assert.equal(signupJson.token, undefined);
-      userId = String(signupJson.user.id);
+      const createdUser = await UserModel.findOne({ email: 'user-m9@example.com' });
+      assert.ok(createdUser);
+      assert.equal(createdUser.isVerified, false);
+      userId = String(createdUser._id);
       const signupCookies = extractCookieMap(signupRes);
       assert.equal(signupCookies['auth-token'], undefined);
       assert.equal(signupCookies['refresh-token'], undefined);
@@ -206,9 +210,11 @@ describe('Mongoose 9 / MongoDB 7 isolated integration tests', () => {
           email: 'user-m9@example.com',
           password: 'Password123!',
           confirmPassword: 'Password123!',
+          agreeToTerms: true,
         })
       );
-      assert.equal(dupRes.status, 409);
+      assert.equal(dupRes.status, 202);
+      assert.deepEqual(await dupRes.json(), signupJson);
 
       // Simulate race where findOne returned null before unique index save threw E11000 (wrapped in cause)
       const origFindOne = UserModel.findOne.bind(UserModel);
@@ -227,9 +233,11 @@ describe('Mongoose 9 / MongoDB 7 isolated integration tests', () => {
             email: 'race-m9@example.com',
             password: 'Password123!',
             confirmPassword: 'Password123!',
+            agreeToTerms: true,
           })
         );
-        assert.equal(raceRes.status, 409);
+        assert.equal(raceRes.status, 202);
+        assert.deepEqual(await raceRes.json(), signupJson);
       } finally {
         UserModel.findOne = origFindOne;
         UserModel.prototype.save = origSave;
@@ -245,9 +253,10 @@ describe('Mongoose 9 / MongoDB 7 isolated integration tests', () => {
           email: 'admin-m9@example.com',
           password: 'AdminPassword123!',
           confirmPassword: 'AdminPassword123!',
+          agreeToTerms: true,
         })
       );
-      assert.equal(adminSignupRes.status, 201);
+      assert.equal(adminSignupRes.status, 202);
       const adminLoginRes = await loginPOST(
         jsonReq('http://localhost:3000/api/auth/login', 'POST', {
           email: 'admin-m9@example.com',

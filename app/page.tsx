@@ -9,6 +9,7 @@
 // import Team from './components/team';
 // import Testimonial from './components/testimonial';
 // import Layout3 from './components/layout3';
+import type { Metadata } from 'next';
 import ProductCarousel from './components/offerings';
 // import FAQs from './components/faq';
 // import ContactForm from './components/contactform';
@@ -17,7 +18,11 @@ import Line from './components/line';
 import Video3 from './components/video3';
 import ImageCaurosel from './components/imageChange'; 
 
-// Initialize the font
+export const metadata: Metadata = {
+  title: 'Celestials Healing — Reiki, Astrology, Yoga & Meditation',
+  description:
+    'Discover Reiki energy healing, Vedic astrology guidance, and Yoga & Meditation with Celestials Healing.',
+};
 
 
 

@@ -21,6 +21,12 @@ if (!globalWithMongoose.mongoose) {
 
 const cached = globalWithMongoose.mongoose;
 
+const MONGOOSE_CONNECT_OPTIONS: mongoose.ConnectOptions = {
+  serverSelectionTimeoutMS: 5000,
+  connectTimeoutMS: 5000,
+  socketTimeoutMS: 20000,
+};
+
 export async function connectToDatabase() {
   if (cached.conn) {
     const readyState = cached.conn.connection?.readyState;
@@ -31,7 +37,9 @@ export async function connectToDatabase() {
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI).then((mongooseInstance) => mongooseInstance);
+    cached.promise = mongoose
+      .connect(MONGODB_URI, MONGOOSE_CONNECT_OPTIONS)
+      .then((mongooseInstance) => mongooseInstance);
   }
 
   try {

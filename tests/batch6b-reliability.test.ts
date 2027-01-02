@@ -11,6 +11,7 @@ import {
   validateEmailAddress,
   validatePasswordComplexity,
 } from '../lib/password-policy';
+import { buildApiUrl } from '../lib/api-client';
 import { validateSignupData } from '../lib/validation';
 
 describe('Batch 6B — Pure unit reliability, validation, and redirect checks (zero DB)', () => {
@@ -63,9 +64,29 @@ describe('Batch 6B — Pure unit reliability, validation, and redirect checks (z
       email: 'asha@example.com',
       password: 'ValidPass1',
       confirmPassword: 'ValidPass1',
+      agreeToTerms: true,
       subscribeNewsletter: false,
     });
     assert.equal(serverErrors.length, 0);
+
+    const untickedTermsErrors = validateSignupData({
+      firstName: 'Asha',
+      lastName: 'Devi',
+      email: 'asha@example.com',
+      password: 'ValidPass1',
+      confirmPassword: 'ValidPass1',
+      agreeToTerms: false,
+    });
+    assert.ok(untickedTermsErrors.some((e) => e.field === 'agreeToTerms'));
+
+    const missingTermsErrors = validateSignupData({
+      firstName: 'Asha',
+      lastName: 'Devi',
+      email: 'asha@example.com',
+      password: 'ValidPass1',
+      confirmPassword: 'ValidPass1',
+    });
+    assert.ok(missingTermsErrors.some((e) => e.field === 'agreeToTerms'));
 
     const serverByteErrors = validateSignupData({
       firstName: 'Asha',
@@ -73,6 +94,7 @@ describe('Batch 6B — Pure unit reliability, validation, and redirect checks (z
       email: 'asha@example.com',
       password: overByteLimit,
       confirmPassword: overByteLimit,
+      agreeToTerms: true,
       subscribeNewsletter: false,
     });
     assert.ok(
@@ -134,6 +156,7 @@ describe('Batch 6B — Pure unit reliability, validation, and redirect checks (z
           email,
           password: 'ValidPass1',
           confirmPassword: 'ValidPass1',
+          agreeToTerms: true,
         }).filter((e) => e.field === 'email').length,
         0
       );
@@ -185,5 +208,73 @@ describe('Batch 6B — Pure unit reliability, validation, and redirect checks (z
     assert.ok(registerSrc.includes('validateEmailAddress'));
     assert.ok(registerSrc.includes('handleEmailBlur'));
     assert.ok(registerSrc.includes('noValidate'));
+  });
+
+  it('buildApiUrl eliminates double slashes when NEXT_PUBLIC_API_URL ends with slashes', () => {
+    assert.equal(buildApiUrl('', '/auth/login'), '/api/auth/login');
+    assert.equal(buildApiUrl('', 'auth/login'), '/api/auth/login');
+    assert.equal(
+      buildApiUrl('https://celestials.in/', '/auth/signup'),
+      'https://celestials.in/api/auth/signup'
+    );
+    assert.equal(
+      buildApiUrl('https://celestials.in///', 'razorpay/verify'),
+      'https://celestials.in/api/razorpay/verify'
+    );
+  });
+
+  it('GET /api/health returns 200 when DB ping succeeds and 503 no-store without leaking errors on failure', async () => {
+    process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/never_connects_mock';
+    const { GET: healthGET } = await import('../app/api/health/route');
+    const globalState = globalThis as unknown as {
+      mongoose?: { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null };
+    };
+    const originalConnect = mongoose.connect;
+
+    try {
+      (mongoose as unknown as { connect: () => Promise<typeof mongoose> }).connect = async () => {
+        throw new Error('mongodb+srv://secret:password@cluster.example/db connection refused');
+      };
+      if (globalState.mongoose) {
+        globalState.mongoose.conn = null;
+        globalState.mongoose.promise = null;
+      }
+
+      const failRes = await healthGET();
+      assert.equal(failRes.status, 503);
+      assert.match(failRes.headers.get('cache-control') ?? '', /no-store/);
+      const failBody = await failRes.text();
+      assert.equal(failBody.includes('secret'), false);
+      assert.equal(failBody.includes('mongodb+srv'), false);
+
+      (mongoose as unknown as { connect: () => Promise<typeof mongoose> }).connect = async () =>
+        ({
+          connection: {
+            readyState: 1,
+            db: { admin: () => ({ ping: async () => ({ ok: 1 }) }) },
+          },
+        }) as unknown as typeof mongoose;
+      if (globalState.mongoose) {
+        globalState.mongoose.conn = null;
+        globalState.mongoose.promise = null;
+      }
+      const fakeConn = await mongoose.connect('mongodb://127.0.0.1:1/mock');
+      Object.defineProperty(mongoose.connection, 'db', {
+        value: fakeConn.connection.db,
+        configurable: true,
+      });
+
+      const okRes = await healthGET();
+      assert.equal(okRes.status, 200);
+      const okJson = await okRes.json();
+      assert.deepEqual(okJson, { ok: true, status: 'healthy' });
+    } finally {
+      (mongoose as unknown as { connect: typeof mongoose.connect }).connect = originalConnect;
+      Reflect.deleteProperty(mongoose.connection, 'db');
+      if (globalState.mongoose) {
+        globalState.mongoose.conn = null;
+        globalState.mongoose.promise = null;
+      }
+    }
   });
 });

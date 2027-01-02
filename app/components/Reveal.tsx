@@ -66,22 +66,22 @@ export default function Reveal({
 
   const hiddenTransform =
     variant === 'fadeLeft'
-      ? '-translate-x-7 opacity-0'
+      ? '-translate-x-8 opacity-0 blur-[3px]'
       : variant === 'fadeRight'
-        ? 'translate-x-7 opacity-0'
+        ? 'translate-x-8 opacity-0 blur-[3px]'
         : variant === 'scaleIn'
-          ? 'scale-[0.96] opacity-0'
-          : 'translate-y-6 opacity-0';
+          ? 'scale-[0.95] translate-y-2 opacity-0 blur-[3px]'
+          : 'translate-y-7 opacity-0 blur-[3px]';
 
   const visibleTransform =
     variant === 'scaleIn'
-      ? 'scale-100 opacity-100'
-      : 'translate-x-0 translate-y-0 opacity-100';
+      ? 'scale-100 translate-y-0 opacity-100 blur-0'
+      : 'translate-x-0 translate-y-0 opacity-100 blur-0';
 
   return (
     <div
       ref={ref}
-      className={`transition-[opacity,transform] duration-700 ease-out will-change-[opacity,transform] ${
+      className={`transition-[opacity,transform,filter] duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] ${
         phase === 'hidden' ? hiddenTransform : visibleTransform
       } ${className}`}
       style={{ transitionDelay: phase === 'visible' && delay > 0 ? `${delay}ms` : undefined }}

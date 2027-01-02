@@ -21,6 +21,7 @@ export default function PrivacyPolicy() {
       <div className="relative z-10 pt-8 pb-4">
         <div className="container mx-auto px-6">
           <button
+            type="button"
             onClick={handleGoBack}
             className="inline-flex items-center mb-6 px-4 py-2 text-[#4a1a11] hover:text-[#32120b] font-medium transition-colors duration-300 cursor-pointer"
           >
@@ -59,15 +60,15 @@ export default function PrivacyPolicy() {
             {/* Effective Date */}
             <div className="mb-8 p-4 bg-[#f6cf92]/30 rounded-2xl border-l-4 border-[#541b0c]">
               <p className="text-sm text-[#4a1a11] font-semibold">
-                <strong>Effective Date:</strong> January 1, 2024
+                <strong>Effective Date:</strong> January 1, 2027
               </p>
             </div>
 
             {/* Introduction */}
             <div className="mb-10">
               <p className="text-lg leading-relaxed text-[#4A1A11]">
-                At <strong>Celestial Healing</strong>, we value your privacy and are committed to protecting your personal information. 
-                This Privacy Policy outlines how we collect, use, and safeguard your information when you use our website and services.
+                At <strong>Celestials Healing</strong>, we value your privacy and are committed to protecting your personal information.
+                This Privacy Policy describes the information our website actually collects, how we use it, and how you can reach us regarding your data.
               </p>
             </div>
 
@@ -82,20 +83,20 @@ export default function PrivacyPolicy() {
                 </h2>
               </div>
               <p className="text-[#4A1A11] mb-4 leading-relaxed">
-                We may collect the following information when you interact with our website or services:
+                We collect only the information needed to provide account access, process purchases, and respond to your enquiries:
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Name, email address, phone number, and other contact details.
+                  Account and enquiry details such as your name, email address, securely hashed password, and messages submitted through our Contact Us form.
                 </li>
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Payment information when you make purchases (processed securely via trusted payment gateways like Razorpay).
+                  Order and transaction identifiers when you purchase a service or product (payment details are handled directly by Razorpay; we do not store card or UPI credentials).
                 </li>
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Information automatically collected through cookies and analytics (such as IP address, browser type, and usage patterns).
+                  Strictly essential HTTP-only authentication cookies used to keep you signed in and protect requests. We do not use third-party advertising trackers or behavioral analytics.
                 </li>
               </ul>
             </section>
@@ -111,24 +112,20 @@ export default function PrivacyPolicy() {
                 </h2>
               </div>
               <p className="text-[#4A1A11] mb-4 leading-relaxed">
-                We use your information to:
+                We use your information solely to:
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Process payments and deliver products/services.
+                  Create and verify your account, manage sign-in sessions, and handle password-reset requests.
                 </li>
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Communicate with you regarding updates, offers, or support.
+                  Process orders via Razorpay and send transactional purchase confirmation emails.
                 </li>
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Improve our website and user experience.
-                </li>
-                <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Comply with legal and regulatory requirements.
+                  Respond to questions or feedback you send us through Contact Us, and comply with legal obligations.
                 </li>
               </ul>
             </section>
@@ -144,20 +141,20 @@ export default function PrivacyPolicy() {
                 </h2>
               </div>
               <p className="text-[#4A1A11] mb-4 leading-relaxed">
-                We do not sell or rent your personal information to third parties. We may share information with:
+                We do not sell or rent your personal information to third parties. We share data only when necessary with:
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Payment processors (like Razorpay) to complete transactions.
+                  Razorpay, strictly to authorize and verify payments for services or products you choose to buy.
                 </li>
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Service providers who assist us in operating the website.
+                  Our transactional email and hosting infrastructure providers required to deliver verification links, password resets, and order receipts.
                 </li>
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Legal authorities if required by law.
+                  Legal authorities when required by applicable law.
                 </li>
               </ul>
             </section>
@@ -173,36 +170,31 @@ export default function PrivacyPolicy() {
                 </h2>
               </div>
               <p className="text-[#4A1A11] leading-relaxed">
-                We take reasonable measures to protect your personal data from unauthorized access, misuse, or disclosure. 
-                However, no method of transmission over the Internet is 100% secure.
+                We protect accounts with password hashing, SHA-256 hashed verification and reset tokens, TLS-encrypted email delivery, and HTTP-only session cookies. While no online system can guarantee absolute security, we apply safeguards to protect stored records against unauthorized access or disclosure.
               </p>
             </section>
 
-            {/* Section 5: Your Rights */}
+            {/* Section 5: Your Rights & Requests */}
             <section className="mb-10">
               <div className="flex items-center mb-6">
                 <div className="w-12 h-12 bg-[#541b0c] rounded-full flex items-center justify-center mr-4 shrink-0 shadow-sm">
                   <Lock className="w-6 h-6 text-white" />
                 </div>
                 <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
-                  5. Your Rights
+                  5. Your Rights &amp; Data Requests
                 </h2>
               </div>
               <p className="text-[#4A1A11] mb-4 leading-relaxed">
-                You have the right to:
+                You may contact us at <a href="mailto:hello@celestialshealing.com" className="underline font-semibold">hello@celestialshealing.com</a> at any time to:
               </p>
               <ul className="space-y-3 text-[#4A1A11] ml-6">
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Access, update, or delete your personal information.
+                  Request access to or correction of the personal details associated with your account.
                 </li>
                 <li className="flex items-start">
                   <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Opt out of receiving marketing communications.
-                </li>
-                <li className="flex items-start">
-                  <span className="w-2 h-2 bg-[#cf985c] rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                  Contact us with any privacy-related concerns.
+                  Request manual account deletion or removal of stored enquiry messages (note that completed payment records may be retained as required for accounting and legal compliance).
                 </li>
               </ul>
             </section>
@@ -214,11 +206,11 @@ export default function PrivacyPolicy() {
                   <Cookie className="w-6 h-6 text-white" />
                 </div>
                 <h2 className="text-2xl md:text-3xl font-bold text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
-                  6. Cookies
+                  6. Essential Cookies
                 </h2>
               </div>
               <p className="text-[#4A1A11] leading-relaxed">
-                Our website may use cookies to enhance your browsing experience. You can choose to disable cookies in your browser settings.
+                Celestials Healing uses strictly essential cookies required for user authentication, session security, and checkout flows. We do not set marketing, advertising, or cross-site tracking cookies. Disabling cookies in your browser may prevent signing in or completing checkout.
               </p>
             </section>
 
@@ -279,6 +271,7 @@ export default function PrivacyPolicy() {
             {/* Action Buttons */}
             <div className="text-center pt-8 border-t border-[#4a1a11]/15">
               <button
+                type="button"
                 onClick={handleGoHome}
                 className="px-9 py-3.5 text-lg font-semibold italic text-white bg-gradient-to-r from-[#541b0c] to-[#3d1308] hover:from-[#4a1708] hover:to-[#2e0e06] rounded-full border border-[#f6cf92]/35 shadow-[0_10px_24px_-6px_rgba(74,26,17,0.45),0_4px_0_0_rgba(235,193,138,0.85)] transition-all duration-300 cursor-pointer"
                 style={{ fontFamily: 'Playfair Display' }}
@@ -328,6 +321,15 @@ export default function PrivacyPolicy() {
 
         .container {
           max-width: 1200px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .fade-in-up,
+          section {
+            opacity: 1 !important;
+            transform: none !important;
+            animation: none !important;
+          }
         }
       `}</style>
     </div>

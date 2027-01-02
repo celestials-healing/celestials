@@ -256,8 +256,9 @@ export default function CourseForm({
       )}
 
       <div>
-        <label className="mb-1 block font-semibold">Course Title</label>
+        <label htmlFor="course-title" className="mb-1 block font-semibold">Course Title</label>
         <input
+          id="course-title"
           type="text"
           name="title"
           value={title}
@@ -328,11 +329,12 @@ export default function CourseForm({
       </div>
 
       <div>
-        <label className="mb-1 block font-semibold">Course Images</label>
+        <label htmlFor="course-images" className="mb-1 block font-semibold">Course Images</label>
         <p className="mb-2 text-xs text-[#4D5557]">
           JPEG, PNG, or WebP only (max {ADMIN_IMAGE_MAX_COUNT} images total, 5 MB each).
         </p>
         <input
+          id="course-images"
           ref={fileInputRef}
           type="file"
           multiple
@@ -402,8 +404,9 @@ export default function CourseForm({
       </div>
 
       <div>
-        <label className="mb-1 block font-semibold">Description</label>
+        <label htmlFor="course-description" className="mb-1 block font-semibold">Description</label>
         <textarea
+          id="course-description"
           name="description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -414,7 +417,7 @@ export default function CourseForm({
       </div>
 
       <div>
-        <label className="mb-2 block font-semibold">Key Learnings</label>
+        <span className="mb-2 block font-semibold">Key Learnings</span>
         {bulletPoints.map((point, index) => (
           <div key={index} className="mb-2 flex items-center space-x-2">
             <input
@@ -422,6 +425,7 @@ export default function CourseForm({
               value={point}
               onChange={(e) => handleBulletChange(index, e.target.value)}
               disabled={submitting}
+              aria-label={`Learning point ${index + 1}`}
               placeholder={`Learning point ${index + 1}`}
               className="w-full rounded-md border border-gray-300 bg-white p-2 focus:border-[#4A1A11] focus:outline-none disabled:bg-gray-100"
             />
@@ -448,8 +452,9 @@ export default function CourseForm({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
-          <label className="mb-1 block font-semibold">Original Price (₹)</label>
+          <label htmlFor="course-original-price" className="mb-1 block font-semibold">Original Price (₹)</label>
           <input
+            id="course-original-price"
             type="number"
             min="1"
             step="0.01"
@@ -461,8 +466,9 @@ export default function CourseForm({
           />
         </div>
         <div>
-          <label className="mb-1 block font-semibold">Discounted Selling Price (₹)</label>
+          <label htmlFor="course-discounted-price" className="mb-1 block font-semibold">Discounted Selling Price (₹)</label>
           <input
+            id="course-discounted-price"
             type="number"
             min="1"
             step="0.01"

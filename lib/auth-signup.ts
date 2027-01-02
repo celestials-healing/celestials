@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   hashPassword,
-  isAdminEmail,
   withAuthNoStoreHeaders,
 } from './auth';
 import { enforceCsrfProtection } from './csrf';
@@ -27,6 +26,25 @@ export interface SignupHandlerDependencies {
     deps?: EmailServiceDependencies
   ) => Promise<EmailSendResult>;
   env?: NodeJS.ProcessEnv;
+}
+
+const SIGNUP_ACCEPTED_MESSAGE =
+  'If this email is eligible for registration, verification instructions have been sent. Please check your inbox or sign in if you already have an account.';
+
+function createUniformSignupAcceptedResponse(): NextResponse {
+  const response = withAuthNoStoreHeaders(
+    NextResponse.json(
+      {
+        success: true,
+        requiresVerification: true,
+        message: SIGNUP_ACCEPTED_MESSAGE,
+      },
+      { status: 202 }
+    )
+  );
+  response.cookies.delete('auth-token');
+  response.cookies.delete('refresh-token');
+  return response;
 }
 
 function isMongoDuplicateKeyError(err: unknown): boolean {
@@ -66,7 +84,7 @@ export async function handleSignupPost(
 
     const body = parsedBody.data;
 
-    // Validate input data
+    // Validate input data (including agreeToTerms === true)
     const validationErrors = validateSignupData(body);
     if (validationErrors.length > 0) {
       return withAuthNoStoreHeaders(
@@ -81,14 +99,6 @@ export async function handleSignupPost(
       );
     }
 
-    const createLimitResponse = await enforceRateLimits(
-      [{ ...RATE_LIMIT_POLICIES.SIGNUP_CREATE_IP, key: clientIp }],
-      { exceededMessage: 'Too many accounts created from this network. Please try again later.' }
-    );
-    if (createLimitResponse) {
-      return withAuthNoStoreHeaders(createLimitResponse);
-    }
-
     const firstName = (body.firstName as string).trim();
     const lastName = (body.lastName as string).trim();
     const email = (body.email as string).toLowerCase().trim();
@@ -99,47 +109,66 @@ export async function handleSignupPost(
         ? sanitizeVerificationRedirectPath(body.redirectTo, '')
         : undefined;
 
+    const createLimitResponse = await enforceRateLimits(
+      [
+        { ...RATE_LIMIT_POLICIES.SIGNUP_CREATE_IP, key: clientIp },
+        { ...RATE_LIMIT_POLICIES.SIGNUP_EMAIL_TARGET, key: email },
+      ],
+      { exceededMessage: 'Too many signup attempts. Please try again later.' }
+    );
+    if (createLimitResponse) {
+      return withAuthNoStoreHeaders(createLimitResponse);
+    }
+
+    // Perform password hashing before account existence check to minimize timing differences
+    const hashedPassword = await hashPassword(password);
+
     await connectToDatabase();
 
-    // Check if user already exists
+    // Check if user already exists without revealing account status (prevents email enumeration)
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       if (existingUser.isVerified !== true && existingUser.requiresEmailVerification === true) {
-        return withAuthNoStoreHeaders(
-          NextResponse.json(
+        const resendCooldown = await enforceRateLimits(
+          [{ ...RATE_LIMIT_POLICIES.RESEND_VERIFICATION_COOLDOWN, key: email }],
+          { exceededMessage: 'Verification email already sent recently.' }
+        ).catch(() => null);
+
+        if (!resendCooldown) {
+          const verificationRecord = createVerificationTokenRecord({ env });
+          await User.updateOne(
             {
-              success: false,
-              code: 'EMAIL_PENDING_VERIFICATION',
-              requiresVerification: true,
-              message:
-                'This email is already registered and pending verification. Click "Resend Verification Email" below to receive a fresh link.',
-              errors: [
-                {
-                  field: 'email',
-                  message:
-                    'This email is already registered and awaiting verification. Use the resend button below to send a new verification link.',
-                },
-              ],
+              _id: existingUser._id,
+              isVerified: { $ne: true },
+              requiresEmailVerification: true,
             },
-            { status: 409 }
-          )
-        );
+            {
+              $set: {
+                verificationTokenHash: verificationRecord.tokenHash,
+                verificationTokenExpiresAt: verificationRecord.expiresAt,
+              },
+            }
+          ).catch(() => undefined);
+
+          await dispatchSignupVerificationEmail(
+            {
+              recipientEmail: existingUser.email,
+              recipientFirstName: existingUser.firstName,
+              rawToken: verificationRecord.rawToken,
+              expiresAt: verificationRecord.expiresAt,
+              ttlMs: verificationRecord.ttlMs,
+              redirectTo: safeRedirect || undefined,
+              env,
+            },
+            { sendEmailFn: deps.sendEmailFn, env }
+          );
+        }
       }
 
-      return withAuthNoStoreHeaders(
-        NextResponse.json(
-          {
-            success: false,
-            message: 'User already exists with this email',
-            errors: [{ field: 'email', message: 'An account with this email already exists' }],
-          },
-          { status: 409 }
-        )
-      );
+      return createUniformSignupAcceptedResponse();
     }
 
-    // Hash password and issue a hashed expiring verification token (never store raw token)
-    const hashedPassword = await hashPassword(password);
+    // Issue a hashed expiring verification token (never store raw token)
     const verificationRecord = createVerificationTokenRecord({ env });
 
     const newUser = new User({
@@ -160,7 +189,7 @@ export async function handleSignupPost(
     await newUser.save();
 
     // Send verification email to the user-provided email address without logging in until verified
-    const verificationEmailSent = await dispatchSignupVerificationEmail(
+    await dispatchSignupVerificationEmail(
       {
         recipientEmail: newUser.email,
         recipientFirstName: newUser.firstName,
@@ -173,49 +202,12 @@ export async function handleSignupPost(
       { sendEmailFn: deps.sendEmailFn, env }
     );
 
-    const response = withAuthNoStoreHeaders(
-      NextResponse.json(
-        {
-          success: true,
-          message: verificationEmailSent
-            ? 'Verification email sent. Please check your inbox and click the verification link to verify your email before signing in.'
-            : 'Your account was created, though we could not send the verification email right now. Please click Resend Verification Email below.',
-          verificationEmailSent,
-          requiresVerification: true,
-          user: {
-            id: newUser._id,
-            firstName: newUser.firstName,
-            lastName: newUser.lastName,
-            email: newUser.email,
-            subscribeNewsletter: newUser.subscribeNewsletter,
-            isVerified: newUser.isVerified,
-            requiresEmailVerification: true,
-            isAdmin: isAdminEmail(newUser.email),
-            createdAt: newUser.createdAt,
-          },
-        },
-        { status: 201 }
-      )
-    );
-
-    response.cookies.delete('auth-token');
-    response.cookies.delete('refresh-token');
-
-    return response;
+    return createUniformSignupAcceptedResponse();
   } catch (error: unknown) {
     console.error('Signup error:', sanitizeErrorForLog(error, { omitMessage: true }));
 
     if (isMongoDuplicateKeyError(error)) {
-      return withAuthNoStoreHeaders(
-        NextResponse.json(
-          {
-            success: false,
-            message: 'Email already exists',
-            errors: [{ field: 'email', message: 'An account with this email already exists' }],
-          },
-          { status: 409 }
-        )
-      );
+      return createUniformSignupAcceptedResponse();
     }
 
     return withAuthNoStoreHeaders(

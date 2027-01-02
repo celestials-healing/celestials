@@ -19,9 +19,9 @@ export default function Layout() {
       <Reveal variant="fadeUp">
         <section className="max-w-6xl mx-auto text-center mb-14 text-[#4a1a11]">
           <p className="text-sm uppercase tracking-[0.2em] font-semibold mb-2 text-[#cf985c]">Empower</p>
-          <h1 className="font-celestial text-4xl sm:text-5xl md:text-6xl font-bold italic mb-5 text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
+          <h2 className="font-celestial text-4xl sm:text-5xl md:text-6xl font-bold italic mb-5 text-[#4a1a11]" style={{ fontFamily: 'Playfair Display' }}>
             Transform Your Journey with Our Offerings
-          </h1>
+          </h2>
           <p className="text-base sm:text-lg max-w-3xl mx-auto mb-6 text-[#4a1a11]/90 leading-relaxed">
             Unlock your potential with our comprehensive online courses. 
             Designed for all levels, our platform ensures a fulfilling learning experience.

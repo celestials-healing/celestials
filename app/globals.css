@@ -14,7 +14,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #f6cf92;
-    --foreground: #ededed;
+    --foreground: #4a1a11;
   }
 }
 
@@ -230,33 +230,39 @@ body:has([data-admin-shell="true"]) footer {
 @keyframes celestialFadeUp {
   from {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(26px);
+    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
   }
 }
 
 @keyframes celestialFadeLeft {
   from {
     opacity: 0;
-    transform: translateX(-26px);
+    transform: translateX(-30px);
+    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
 }
 
 @keyframes celestialFadeRight {
   from {
     opacity: 0;
-    transform: translateX(26px);
+    transform: translateX(30px);
+    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
 }
 
@@ -269,20 +275,35 @@ body:has([data-admin-shell="true"]) footer {
   }
 }
 
+@keyframes celestialTabSwitch {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-celestial-fade-up {
-  animation: celestialFadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: celestialFadeUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-celestial-fade-left {
-  animation: celestialFadeLeft 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: celestialFadeLeft 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-celestial-fade-right {
-  animation: celestialFadeRight 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: celestialFadeRight 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-celestial-tab-switch {
+  animation: celestialTabSwitch 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-celestial-float {
-  animation: celestialGentleFloat 5s ease-in-out infinite;
+  animation: celestialGentleFloat 6.5s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -290,8 +311,11 @@ body:has([data-admin-shell="true"]) footer {
   .animate-celestial-fade-up,
   .animate-celestial-fade-left,
   .animate-celestial-fade-right,
-  .animate-celestial-float {
+  .animate-celestial-tab-switch,
+  .animate-celestial-float,
+  .gradient-border-wrapper {
     animation: none !important;
     transform: none !important;
+    filter: none !important;
   }
 }

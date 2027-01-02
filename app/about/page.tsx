@@ -2,6 +2,7 @@
 // app/page.tsx
 
 
+import type { Metadata } from 'next';
 import Header from '../components/header';
 // import Header3 from '../components/header3';
 // import Layout from '../components/layout';
@@ -16,7 +17,11 @@ import FAQs from '../components/faq';
 // import Header2 from '../components/header2';
 import WellnessLandingPage2 from '../components/video2';
 
-// Initialize the font
+export const metadata: Metadata = {
+  title: 'About Us',
+  description:
+    'Learn about Celestials Healing, our mission, holistic offerings in Reiki, Astrology, and Yoga, and answers to frequently asked questions.',
+};
 
 
 

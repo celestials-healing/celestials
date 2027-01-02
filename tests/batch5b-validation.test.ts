@@ -131,10 +131,11 @@ describe('Batch 5B authentication hardening & API input validation', () => {
         email: 'member-b5b@example.com',
         password: 'Password123!',
         confirmPassword: 'Password123!',
+        agreeToTerms: true,
         subscribeNewsletter: false,
       })
     );
-    assert.equal(userSignup.status, 201);
+    assert.equal(userSignup.status, 202);
 
     const adminSignup = await signupPOST(
       jsonReq('http://localhost:3000/api/auth/signup', 'POST', {
@@ -143,10 +144,11 @@ describe('Batch 5B authentication hardening & API input validation', () => {
         email: 'admin-b5b@example.com',
         password: 'AdminPassword123!',
         confirmPassword: 'AdminPassword123!',
+        agreeToTerms: true,
         subscribeNewsletter: false,
       })
     );
-    assert.equal(adminSignup.status, 201);
+    assert.equal(adminSignup.status, 202);
 
     await UserModel.updateMany(
       { email: { $in: ['member-b5b@example.com', 'admin-b5b@example.com'] } },
@@ -297,10 +299,11 @@ describe('Batch 5B authentication hardening & API input validation', () => {
         email: 'exact72@example.com',
         password: exact72Password,
         confirmPassword: exact72Password,
+        agreeToTerms: true,
         subscribeNewsletter: false,
       })
     );
-    assert.equal(exact72Res.status, 201);
+    assert.equal(exact72Res.status, 202);
   });
 
   it('returns 401 on refresh when the associated user was deleted while preserving rotation checks', async () => {
@@ -311,14 +314,16 @@ describe('Batch 5B authentication hardening & API input validation', () => {
         email: 'deleted-refresh@example.com',
         password: 'Password123!',
         confirmPassword: 'Password123!',
+        agreeToTerms: true,
         subscribeNewsletter: false,
       })
     );
-    assert.equal(tempSignup.status, 201);
-    const tempJson = await tempSignup.json();
+    assert.equal(tempSignup.status, 202);
+    const createdTempUser = await UserModel.findOne({ email: 'deleted-refresh@example.com' });
+    assert.ok(createdTempUser);
     const tempCookies = extractCookieMap(tempSignup);
 
-    await UserModel.findByIdAndDelete(tempJson.user.id);
+    await UserModel.findByIdAndDelete(createdTempUser._id);
 
     const refreshRes = await refreshPOST(
       jsonReq('http://localhost:3000/api/auth/refresh', 'POST', undefined, {

@@ -26,6 +26,7 @@ function loadTranspiledLibModules() {
 
   try {
     fs.mkdirSync(libTempDir, { recursive: true });
+    fs.writeFileSync(path.join(tempDir, 'package.json'), '{"type":"commonjs"}\n', 'utf8');
 
     const sourceFiles = [
       'password-policy.ts',
